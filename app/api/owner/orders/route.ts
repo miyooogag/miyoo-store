@@ -5,7 +5,7 @@ import { adminSupabase } from "@/lib/supabase";
 
 async function authorizedOwner() {
   const cookieStore = await cookies();
-  const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { cookies: { getAll() { return cookieStore.getAll() }, setAll(values: { name: string; value: string; options: CookieOptions }[]) {} } });
+  const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { cookies: { getAll() { return cookieStore.getAll() }, setAll(values: { name: string; value: string; options: CookieOptions }[]) { values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } } });
   const { data: { user } } = await client.auth.getUser();
   return user?.email === process.env.OWNER_EMAIL;
 }
@@ -37,4 +37,40 @@ export async function GET(req: Request) {
     return NextResponse.json({ order: one });
   }
   return NextResponse.json({ orders: withItems });
+}
+
+const paymentStatuses = ["pending", "paid", "failed"] as const;
+const orderStatuses = ["pending_payment", "processing", "completed", "cancelled"] as const;
+
+// PATCH /api/owner/orders — hanya Owner (session email === OWNER_EMAIL).
+// Body: { id?: string; code?: string; payment_status?: "pending" | "paid" | "failed"; order_status?: "pending_payment" | "processing" | "completed" | "cancelled" }
+// Menandai pesanan selesai otomatis menandai pembayaran lunas bila belum dikirim payment_status.
+export async function PATCH(req: Request) {
+  try {
+    if (!(await authorizedOwner())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const body = await req.json().catch(() => null);
+    const id = typeof body?.id === "string" && body.id.trim() ? body.id.trim() : undefined;
+    const code = typeof body?.code === "string" && body.code.trim() ? body.code.trim() : undefined;
+    const payment_status = body?.payment_status;
+    const order_status = body?.order_status;
+    if (!id && !code) return NextResponse.json({ error: "id atau code wajib diisi." }, { status: 400 });
+    if (payment_status !== undefined && !(paymentStatuses as readonly string[]).includes(payment_status)) return NextResponse.json({ error: "payment_status tidak valid." }, { status: 400 });
+    if (order_status !== undefined && !(orderStatuses as readonly string[]).includes(order_status)) return NextResponse.json({ error: "order_status tidak valid." }, { status: 400 });
+    if (payment_status === undefined && order_status === undefined) return NextResponse.json({ error: "Tidak ada status yang diubah." }, { status: 400 });
+    const updates: Record<string, string> = {};
+    if (payment_status !== undefined) updates.payment_status = payment_status;
+    if (order_status !== undefined) {
+      updates.order_status = order_status;
+      if (order_status === "completed" && payment_status === undefined) updates.payment_status = "paid";
+    }
+    let query = adminSupabase().from("orders").update(updates).select("id,order_code,payment_status,order_status");
+    if (id) query = query.eq("id", id);
+    else query = query.eq("order_code", code!);
+    const { data, error } = await query.single();
+    if (error || !data) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
+    return NextResponse.json({ ok: true, order: data });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: "Gagal memperbarui status pesanan." }, { status: 500 });
+  }
 }
