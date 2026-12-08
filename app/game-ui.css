@@ -38,3 +38,4 @@ body { padding-bottom: 86px; }
 .loading-bar > span { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #f7afcb, #e77aa8, #ffd166); animation: loading-fill 1.8s ease forwards; }
 @keyframes loading-fill { from { width: 8%; } to { width: 100%; } }
 .loading-stars { font-size: 1.2rem; letter-spacing: 0.4em; animation: miyoo-blink 2s ease-in-out infinite; }
+/* Badge keranjang menempel pada itemnya, bukan pada nav. */.bottom-nav-item{position:relative;}
