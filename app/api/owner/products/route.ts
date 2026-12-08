@@ -1,13 +1,13 @@
 import {NextResponse} from "next/server";
 import {cookies} from "next/headers";
-import {createServerClient} from "@supabase/ssr";
+import {createServerClient, type CookieOptions} from "@supabase/ssr";
 import {adminSupabase} from "@/lib/supabase";
 import {z} from "zod";
 
 async function authorizedOwner(){
  const store=await cookies();
  const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{
-  cookies:{getAll(){return store.getAll()},setAll(values){try{values.forEach(({name,value,options})=>store.set(name,value,options))}catch{}}}
+  cookies:{getAll(){return store.getAll()},setAll(values: { name: string; value: string; options: CookieOptions }[]){try{values.forEach(({name,value,options})=>store.set(name,value,options))}catch{}}}
  });
  const {data:{user}}=await auth.auth.getUser();
  return !!user && user.email===process.env.OWNER_EMAIL;
