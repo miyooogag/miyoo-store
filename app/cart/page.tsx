@@ -1,0 +1,2 @@
+import Header from "@/components/Header";
+export default function Cart(){return <><Header/><main className="container" style={{padding:"50px 0"}}><div className="card" style={{padding:30,maxWidth:650,margin:"auto"}}><h1>Keranjang ♡</h1><p>Versi awal ini menggunakan pembelian langsung dari halaman detail produk. Keranjang multi-produk dan sinkronisasi akun dapat ditambahkan pada tahap berikutnya.</p><a className="btn" href="/">Lanjut belanja</a></div></main></>}

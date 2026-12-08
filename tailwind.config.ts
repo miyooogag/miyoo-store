@@ -1,0 +1,2 @@
+import type { Config } from "tailwindcss";
+export default { content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"], theme: { extend: { colors: { miyoo: { pink:"#F7AFCB", pale:"#FFD6E7", cream:"#FFF8F0", lavender:"#E8DFFF", brown:"#A78383", ink:"#59464D" } }, boxShadow: { soft:"0 12px 35px rgba(167,131,131,.12)" } } }, plugins: [] } satisfies Config;
