@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import Link from "next/link";
 import Header from "@/components/Header";
 
@@ -33,9 +33,9 @@ export default async function PesananPage() {
     {
       cookies: {
         getAll: () => cookieStore.getAll(),
-        setAll: (all) => {
+        setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
           try {
-            all.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+            cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
           } catch {}
         },
       },
