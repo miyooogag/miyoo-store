@@ -14,3 +14,9 @@ button,input,textarea,select{font:inherit}
 .input{width:100%;border:1px solid #ead9df;border-radius:13px;padding:12px 14px;background:white;outline:none}
 .input:focus{border-color:#e89bb9;box-shadow:0 0 0 3px #fce8f0}
 .pill{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff0f5;font-size:12px;font-weight:700}
+
+.btn { transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+.btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 20px rgba(247,175,203,.45); }
+.btn:active { transform: scale(.97); }
+@keyframes miyoo-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.btn:hover { animation: miyoo-bounce .6s ease; }
