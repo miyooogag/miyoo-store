@@ -111,3 +111,10 @@ create policy "categories public read" on public.product_categories for select u
 -- Never expose SUPABASE_SERVICE_ROLE_KEY to browser code.
 
 insert into storage.buckets(id,name,public) values ('product-files','product-files',false) on conflict(id) do nothing;
+
+-- Pesanan milik akun pembeli (Supabase Auth).
+alter table public.orders add column if not exists user_id uuid references auth.users(id) on delete set null;
+create index if not exists idx_orders_user_id on public.orders(user_id);
+
+
+
