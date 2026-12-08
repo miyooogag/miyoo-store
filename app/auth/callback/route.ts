@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 // Callback konfirmasi email Supabase Auth: menukar kode dari email
 // menjadi sesi login, lalu mengarahkan pembeli ke halaman tujuan.
@@ -15,9 +15,9 @@ export async function GET(request: Request) {
       {
         cookies: {
           getAll: () => cookieStore.getAll(),
-          setAll: (all) => {
+          setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
             try {
-              all.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+              cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
             } catch {}
           },
         },
