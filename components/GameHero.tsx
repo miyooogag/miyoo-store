@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { MASCOT_CUTOUT, STORE_BG } from "@/lib/site";
+import Mascot from "@/components/Mascot";
+import { STORE_BG } from "@/lib/site";
 
 const BANNERS = [
   { title: "Produk digital pilihan", text: "AI Tools, Editing, Desain & lainnya — langsung dipakai setelah pembayaran terverifikasi.", cta: "Lihat katalog", href: "/#products" },
@@ -57,7 +58,7 @@ export default function GameHero() {
               <p className="pixel-hero-hello">Halo, Tamu ♡ — <Link href="/login">masuk</Link> supaya pesananmu tersimpan di akunmu. Cukup login sekali, sesi tersimpan di perangkatmu.</p>
             )}
           </div>
-          <img src={MASCOT_CUTOUT} alt="Maskot MIYOO STORE — gadis pirang berkacamata membawa keranjang roti" className="pixel-hero-mascot" />
+          <Mascot />
         </div>
         <div className="pixel-banner" role="region" aria-label="Info toko">
           <div className="pixel-banner-slide" key={banner}>

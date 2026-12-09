@@ -39,10 +39,30 @@ body { padding-bottom: 92px; }
 .pixel-hero-text p { margin:0 0 16px; color:#FDF3E1; text-shadow:0 1px 2px rgba(59,35,32,.7); }
 .pixel-hero-hello { font-size:13px; background:rgba(59,35,32,.6); border-radius:10px; padding:8px 12px; display:inline-block; margin-top:16px !important; }
 .pixel-hero-hello a { color:#F39C3D; font-weight:800; text-decoration:underline; }
-.pixel-hero-mascot { width:100%; max-width:300px; height:auto; justify-self:end; filter:drop-shadow(0 12px 18px rgba(0,0,0,.45)); animation:miyoo-float 4.5s ease-in-out infinite; }
-@keyframes miyoo-float { 0%,100% { transform:translateY(0) rotate(-.4deg); } 50% { transform:translateY(-10px) rotate(.6deg); } }
-@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } .pixel-hero-mascot { max-width:210px; justify-self:center; } }
-@media (prefers-reduced-motion: reduce) { .pixel-hero-mascot { animation:none; } }
+/* ---------- Maskot — animasi ala Live2D ---------- */
+/* Idle: napas pelan (scale ~1-2%) + goyang kepala halus di gambar,
+   kedip natural via overlay kelopak warna kulit di posisi mata
+   (mata kiri ~46,6% / mata kanan ~58% dari lebar gambar).
+   Tap: lompat kecil + hati melayang. Rayakan: lompat senang + burst hati.
+   Wrapper yang bergerak (hop/rayakan), gambar yang bernapas —
+   supaya transform keduanya tidak saling menimpa. */
+.pixel-hero-mascot-wrap { position:relative; width:100%; max-width:300px; justify-self:end; cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none; }
+.pixel-hero-mascot-wrap:focus-visible { outline:3px solid #F39C3D; outline-offset:4px; border-radius:12px; }
+.pixel-hero-mascot { width:100%; height:auto; filter:drop-shadow(0 12px 18px rgba(0,0,0,.45)); animation:miyoo-breathe 4.2s ease-in-out infinite; }
+@keyframes miyoo-breathe { 0%,100% { transform:scale(1,1) rotate(-.3deg); } 50% { transform:scale(1.012,1.022) rotate(.4deg); } }
+.mascot-eyelid { position:absolute; z-index:2; background:#FDF6EB; border-radius:50%; transform:scaleY(0); transform-origin:top center; transition:transform .09s ease-in; pointer-events:none; }
+.mascot-eyelid-left { left:42.6%; top:18.8%; width:8%; height:5.6%; }
+.mascot-eyelid-right { left:54%; top:18.2%; width:8%; height:5.6%; }
+.mascot-blinking .mascot-eyelid { transform:scaleY(1); }
+.mascot-hop { animation:mascot-hop .55s ease; }
+@keyframes mascot-hop { 0%,100% { transform:translateY(0) rotate(0deg); } 35% { transform:translateY(-16px) rotate(-2deg); } 60% { transform:translateY(0) rotate(1.5deg); } 80% { transform:translateY(-6px) rotate(-1deg); } }
+.mascot-celebrate { animation:mascot-celebrate .8s ease; }
+@keyframes mascot-celebrate { 0%,100% { transform:translateY(0) rotate(0deg); } 25% { transform:translateY(-22px) rotate(-2deg); } 50% { transform:translateY(0) rotate(0deg); } 70% { transform:translateY(-12px) rotate(2deg); } }
+.mascot-heart { position:absolute; z-index:3; top:6%; color:#DE4A5B; font-weight:900; line-height:1; pointer-events:none; animation:mascot-heart-float 1.15s ease-out forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+@keyframes mascot-heart-float { 0% { transform:translate(0,0) scale(.7) rotate(0deg); opacity:0; } 15% { opacity:1; } 100% { transform:translate(var(--drift,0px),-90px) scale(1.15) rotate(12deg); opacity:0; } }
+@keyframes miyoo-float { 0%,100% { transform:translateY(0) rotate(-.4deg); } 50% { transform:translateY(-10px) rotate(.6deg); } } /* dipakai .loading-character */
+@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } .pixel-hero-mascot-wrap { max-width:210px; justify-self:center; } }
+@media (prefers-reduced-motion: reduce) { .pixel-hero-mascot { animation:none; } .mascot-hop, .mascot-celebrate, .mascot-heart { animation:none; } }
 .pixel-banner { position:relative; background:rgba(59,35,32,.82); color:#FDF3E1; padding:14px 20px; display:flex; align-items:center; gap:16px; }
 .pixel-banner-slide { flex:1; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; animation:banner-in .4s ease; }
 @keyframes banner-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
