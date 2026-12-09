@@ -13,7 +13,7 @@ const BANNERS = [
   { title: "Ada yang ditanyakan?", text: "Chat owner langsung di dalam aplikasi — bisa kirim foto juga.", cta: "Buka chat", href: "/chat" },
 ];
 
-type Profile = { name: string; email: string };
+type Profile = { name: string; email: string; avatar: string | null };
 export default function GameHero() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [banner, setBanner] = useState(0);
@@ -24,6 +24,7 @@ export default function GameHero() {
       setProfile({
         name: (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "Pembeli",
         email: user.email ?? "",
+        avatar: (user.user_metadata?.avatar_url as string) || null,
       });
     });
     const t = window.setInterval(() => setBanner((b) => (b + 1) % BANNERS.length), 5000);
@@ -45,7 +46,12 @@ export default function GameHero() {
               <Link href="/chat" className="btn btn-cream">💬 Chat owner</Link>
             </div>
             {profile ? (
-              <p className="pixel-hero-hello">Halo, <strong>{profile.name}</strong> ♡ — pesananmu tersimpan di akun {profile.email}.</p>
+              <p className="pixel-hero-hello" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {profile.avatar ? (
+                  <img src={profile.avatar} alt="" style={{ width: 32, height: 32, borderRadius: 9999, objectFit: "cover", border: "2px solid #fff" }} />
+                ) : null}
+                <span>Halo, <strong>{profile.name}</strong> ♡ — pesananmu tersimpan di akun {profile.email}.</span>
+              </p>
             ) : (
               <p className="pixel-hero-hello">Halo, Tamu ♡ — <Link href="/login">masuk</Link> supaya pesananmu tersimpan di akunmu. Cukup login sekali, sesi tersimpan di perangkatmu.</p>
             )}
