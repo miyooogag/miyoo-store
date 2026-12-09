@@ -12,11 +12,11 @@ export default function LoadingScreen() {
       setShow(false);
       return;
     }
-    const fade = window.setTimeout(() => setHide(true), 1900);
+    const fade = window.setTimeout(() => setHide(true), 600);
     const done = window.setTimeout(() => {
       setShow(false);
       sessionStorage.setItem("miyoo-loaded", "1");
-    }, 2400);
+    }, 1000);
     return () => {
       window.clearTimeout(fade);
       window.clearTimeout(done);
