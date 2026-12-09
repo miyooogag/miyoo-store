@@ -6,15 +6,42 @@
 // owner — mode owner hanya aktif setelah login dengan email terkonfirmasi
 // yang cocok dengan OWNER_EMAIL (dicek server-side di semua route owner).
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+
+// Kirim token sesi ke /api/auth/session supaya cookie server terpasang
+// SEBELUM pindah ke /owner. Tanpa ini, halaman /owner (server component)
+// dirender sebelum cookie ada dan langsung melempar balik ke halaman
+// login — persis seperti error yang dilaporkan.
+async function syncSessionCookie(session: { access_token: string; refresh_token: string }) {
+  try {
+    await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token }),
+    });
+  } catch {}
+}
 
 export default function OwnerLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Kalau sudah login sebagai owner (mis. terpental balik ke halaman ini),
+  // langsung kirim ke dashboard setelah cookie disinkronkan.
+  useEffect(() => {
+    supabaseBrowser.auth.getSession().then(async ({ data }) => {
+      const s = data.session;
+      if (s?.user?.email?.toLowerCase() === (process.env.NEXT_PUBLIC_OWNER_EMAIL ?? "").toLowerCase()) {
+        await syncSessionCookie(s);
+        location.href = "/owner";
+      }
+    });
+  }, []);
+
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -27,6 +54,7 @@ export default function OwnerLogin() {
       setMessage("Akun ini bukan akun OWNER yang diizinkan.");
       return;
     }
+    if (data.session) await syncSessionCookie(data.session);
     location.href = "/owner";
   }
   return (
