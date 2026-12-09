@@ -1,0 +1,68 @@
+/* Tema admin MIYOO STORE Owner — bersih & profesional.
+   Latar abu terang, kartu putih, aksen indigo/slate. Sengaja TANPA warna
+   dan aset pixel toko (merah/oranye/krem/maskot). */
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #F1F5F9;
+  color: #0F172A;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.55;
+}
+a { color: #4F46E5; }
+h1, h2, h3 { color: #0F172A; line-height: 1.3; }
+button { font: inherit; }
+
+.container { width: min(1120px, calc(100% - 36px)); margin: auto; }
+
+/* Bar atas admin */
+.admin-topbar { background: #0F172A; color: #fff; }
+.admin-topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; flex-wrap: wrap; }
+.admin-brand { color: #fff; text-decoration: none; font-weight: 800; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 6px; }
+.admin-brand-sub { font-weight: 600; font-size: 12px; color: #94A3B8; border: 1px solid #334155; border-radius: 999px; padding: 2px 8px; }
+.admin-nav { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.admin-nav a { color: #E2E8F0; text-decoration: none; font-weight: 600; font-size: 14px; padding: 8px 12px; border-radius: 8px; }
+.admin-nav a:hover { background: #1E293B; color: #fff; }
+
+/* Kartu, tombol, input, pil */
+.card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); padding: 20px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; padding: 11px 18px; background: #4F46E5; color: #fff; font-weight: 700; cursor: pointer; text-decoration: none; }
+.btn:hover { background: #4338CA; }
+.btn:active { transform: scale(.98); }
+.btn-red { background: #4F46E5; color: #fff; }
+.btn.secondary { background: #fff; border: 1px solid #CBD5E1; color: #0F172A; }
+.btn.secondary:hover { background: #F8FAFC; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.input { width: 100%; border: 1px solid #CBD5E1; border-radius: 10px; padding: 11px 13px; background: #fff; outline: none; color: #0F172A; font: inherit; }
+.input:focus { border-color: #4F46E5; box-shadow: 0 0 0 3px #E0E7FF; }
+.input:disabled { background: #F1F5F9; color: #64748B; }
+select.input { appearance: auto; }
+textarea.input { min-height: 90px; resize: vertical; }
+.pill { display: inline-block; padding: 5px 10px; border-radius: 999px; background: #EEF2FF; color: #4338CA; font-size: 12px; font-weight: 700; }
+
+/* Lonceng notifikasi */
+.bell-btn { position: relative; background: #fff; border: 1px solid #CBD5E1; border-radius: 999px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; }
+.bell-badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #DC2626; color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.bell-panel { position: absolute; right: 0; top: 48px; width: min(340px, 86vw); background: #fff; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 14px; box-shadow: 0 16px 40px rgba(15, 23, 42, .18); z-index: 60; overflow: hidden; }
+
+/* Chat (inbox owner) */
+.chat-messages { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-height: 280px; max-height: 60vh; overflow-y: auto; }
+.chat-bubble { max-width: 82%; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.chat-bubble.buyer { align-self: flex-end; background: #4F46E5; color: #fff; border-bottom-right-radius: 4px; }
+.chat-bubble.owner { align-self: flex-start; background: #F1F5F9; border: 1px solid #E2E8F0; border-bottom-left-radius: 4px; }
+.chat-sender { font-size: 11px; font-weight: 700; opacity: .85; }
+.chat-body { white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+.chat-photo { max-width: 220px; border-radius: 10px; display: block; }
+.chat-time { font-size: 11px; opacity: .75; align-self: flex-end; }
+.chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #E2E8F0; }
+.chat-photo-btn { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 10px; background: #F1F5F9; border: 1px solid #E2E8F0; cursor: pointer; font-size: 20px; flex-shrink: 0; }
+
+/* Inbox owner: daftar + ruang chat */
+.owner-inbox { display: grid; grid-template-columns: 260px 1fr; gap: 16px; }
+@media (max-width: 720px) { .owner-inbox { grid-template-columns: 1fr; } }
+.owner-inbox-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; align-content: start; }
+.owner-inbox-list button { width: 100%; text-align: left; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; color: #0F172A; }
+.owner-inbox-list button.active { border-color: #4F46E5; background: #EEF2FF; }
+.owner-inbox-preview { font-size: 12px; color: #64748B; }
+.owner-inbox-room { min-width: 0; }
