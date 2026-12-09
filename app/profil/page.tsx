@@ -4,10 +4,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { authedFetch } from "@/lib/auth-fetch";
 // Profil pembeli: atur nama tampilan dan foto profil sendiri.
-// Disimpan di metadata akun Supabase (display_name & avatar_url), jadi
-// ikut akun ke mana pun dan tampil di panel buku catatan hero.
-function fileToAvatar(file: File): Promise<string> {
+// Foto disimpan sebagai FILE di bucket `avatars` (URL-nya yang disimpan di
+// metadata) — BUKAN data URL base64, supaya token sesi tidak membengkak
+// sampai request ditolak Vercel (494 REQUEST_HEADER_TOO_LARGE).
+function fileToAvatarBlob(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -20,7 +22,10 @@ function fileToAvatar(file: File): Promise<string> {
         const ctx = canvas.getContext("2d");
         if (!ctx) { reject(new Error("Canvas tidak didukung di peramban ini.")); return; }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.85));
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("Gambar tidak bisa diproses."));
+        }, "image/jpeg", 0.85);
       };
       img.onerror = () => reject(new Error("Gambar tidak bisa dibaca."));
       img.src = String(reader.result);
@@ -34,17 +39,23 @@ export default function ProfilPage() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [avatarBlob, setAvatarBlob] = useState<Blob | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [saving, setSaving] = useState(false);
+  const shownAvatar = avatarPreview ?? avatar;
   useEffect(() => {
     supabaseBrowser.auth.getUser().then(({ data }) => {
       const user = data.user;
       if (!user) { router.replace("/login?next=/profil"); return; }
       setEmail(user.email ?? "");
       setName((user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "");
-      setAvatar((user.user_metadata?.avatar_url as string) || null);
+      const stored = (user.user_metadata?.avatar_url as string) || null;
+      // Foto lama yang tersimpan sebagai data URL base64 jangan dipakai lagi
+      // (membuat token sesi membengkak); anggap belum ada foto.
+      setAvatar(stored && stored.startsWith("data:") ? null : stored);
       setReady(true);
     });
   }, [router]);
@@ -53,10 +64,22 @@ export default function ProfilPage() {
     setError(""); setInfo(""); setSaving(true);
     try {
       if (!name.trim()) throw new Error("Isi nama tampilanmu dulu ya.");
+      let avatarUrl = avatar;
+      if (avatarBlob) {
+        const form = new FormData();
+        form.append("file", avatarBlob, "avatar.jpg");
+        const res = await authedFetch("/api/profile/avatar", { method: "POST", body: form });
+        const up = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(up?.error || "Gagal mengunggah foto profil.");
+        avatarUrl = up.url as string;
+      }
       const { error: err } = await supabaseBrowser.auth.updateUser({
-        data: { display_name: name.trim(), avatar_url: avatar },
+        data: { display_name: name.trim(), avatar_url: avatarUrl },
       });
       if (err) throw err;
+      setAvatar(avatarUrl);
+      setAvatarBlob(null);
+      if (avatarPreview) { URL.revokeObjectURL(avatarPreview); setAvatarPreview(null); }
       setInfo("Profil tersimpan ♡");
       router.refresh();
     } catch (err) {
@@ -83,8 +106,8 @@ export default function ProfilPage() {
           {error ? <p role="alert" style={{ background: "#ffe3e3", color: "#a33", padding: "0.6rem", borderRadius: 10 }}>{error}</p> : null}
           {info ? <p role="status" style={{ background: "#e2f7e7", color: "#2a6b3a", padding: "0.6rem", borderRadius: 10 }}>{info}</p> : null}
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
-            {avatar ? (
-              <img src={avatar} alt="Foto profil" style={{ width: 84, height: 84, borderRadius: 9999, objectFit: "cover", border: "3px solid #f7afcb" }} />
+            {shownAvatar ? (
+              <img src={shownAvatar} alt="Foto profil" style={{ width: 84, height: 84, borderRadius: 9999, objectFit: "cover", border: "3px solid #f7afcb" }} />
             ) : (
               <span style={{ width: 84, height: 84, borderRadius: 9999, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 900, color: "#fff", background: "#e77aa8" }} aria-hidden>{name.slice(0, 1).toUpperCase() || "?"}</span>
             )}
@@ -93,10 +116,15 @@ export default function ProfilPage() {
                 <input className="input" type="file" accept="image/*" onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  try { setAvatar(await fileToAvatar(file)); } catch (err) { setError(err instanceof Error ? err.message : "Gagal membaca gambar."); }
+                  try {
+                    const blob = await fileToAvatarBlob(file);
+                    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+                    setAvatarPreview(URL.createObjectURL(blob));
+                    setAvatarBlob(blob);
+                  } catch (err) { setError(err instanceof Error ? err.message : "Gagal membaca gambar."); }
                 }} />
               </label>
-              {avatar ? <button type="button" className="btn" style={{ marginTop: "0.5rem" }} onClick={() => setAvatar(null)}>Hapus Foto</button> : null}
+              {shownAvatar ? <button type="button" className="btn" style={{ marginTop: "0.5rem" }} onClick={() => { setAvatar(null); setAvatarBlob(null); if (avatarPreview) { URL.revokeObjectURL(avatarPreview); setAvatarPreview(null); } }}>Hapus Foto</button> : null}
             </div>
           </div>
           <form onSubmit={save} style={{ display: "grid", gap: "0.75rem" }}>
