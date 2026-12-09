@@ -115,7 +115,7 @@ export default function OwnerInbox() {
     try {
       const form = new FormData();
       form.append("file", file);
-      const up = await fetch("/api/chat/upload", { method: "POST", body: form });
+      const up = await authedFetch("/api/chat/upload", { method: "POST", body: form });
       const upData = await up.json().catch(() => null);
       if (!up.ok) throw new Error(upData?.error || "Gagal mengunggah foto.");
       await send({ image_url: upData.url });
