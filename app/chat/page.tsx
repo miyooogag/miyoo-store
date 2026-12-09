@@ -18,16 +18,25 @@ function ChatPageInner() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
-      const res = await authedFetch(`/api/chat/conversations?guest_id=${encodeURIComponent(getGuestId())}`);
-      const data = await res.json().catch(() => null);
-      if (res.ok && Array.isArray(data?.conversations)) {
-        setConvs(data.conversations);
-        if (!orderCode && !productSlug && data.conversations.length > 0) setActiveId(data.conversations[0].id);
+      setError("");
+      try {
+        const res = await authedFetch(`/api/chat/conversations?guest_id=${encodeURIComponent(getGuestId())}`);
+        const data = await res.json().catch(() => null);
+        if (res.ok && Array.isArray(data?.conversations)) {
+          setConvs(data.conversations);
+          if (!orderCode && !productSlug && data.conversations.length > 0) setActiveId(data.conversations[0].id);
+        } else if (!res.ok) {
+          setError("Gagal memuat chat. Coba lagi ya.");
+        }
+      } catch {
+        setError("Gagal memuat chat. Periksa koneksi lalu coba lagi.");
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     }
     void load();
   }, [orderCode, productSlug]);
@@ -51,6 +60,11 @@ function ChatPageInner() {
           ) : null}
           {loading ? (
             <p>Memuat chat…</p>
+          ) : error ? (
+            <div className="card">
+              <p>{error}</p>
+              <button type="button" className="btn" onClick={() => window.location.reload()}>Coba lagi</button>
+            </div>
           ) : (
             <ChatRoom key={`${activeId ?? "new"}-${orderCode ?? ""}-${productSlug ?? ""}`} conversationId={activeId} orderCode={orderCode} productSlug={productSlug} />
           )}

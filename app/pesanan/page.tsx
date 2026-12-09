@@ -23,14 +23,22 @@ export default function PesananPage() {
   const [orders, setOrders] = useState<BuyerOrder[]>([]);
   const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   useEffect(() => {
     async function load() {
-      const { data } = await supabaseBrowser.auth.getUser();
-      setEmail(data.user?.email ?? null);
-      const res = await authedFetch(`/api/orders?mine=1&guest_id=${encodeURIComponent(getGuestId())}`);
-      const body = await res.json().catch(() => null);
-      if (res.ok && Array.isArray(body?.orders)) setOrders(body.orders);
-      setLoading(false);
+      setError("");
+      try {
+        const { data } = await supabaseBrowser.auth.getUser();
+        setEmail(data.user?.email ?? null);
+        const res = await authedFetch(`/api/orders?mine=1&guest_id=${encodeURIComponent(getGuestId())}`);
+        const body = await res.json().catch(() => null);
+        if (res.ok && Array.isArray(body?.orders)) setOrders(body.orders);
+        else if (!res.ok) setError("Gagal memuat pesanan. Coba lagi ya.");
+      } catch {
+        setError("Gagal memuat pesanan. Periksa koneksi lalu coba lagi.");
+      } finally {
+        setLoading(false);
+      }
     }
     void load();
   }, []);
@@ -47,6 +55,11 @@ export default function PesananPage() {
         ) : null}
         {loading ? (
           <p>Memuat pesanan…</p>
+        ) : error ? (
+          <div className="card">
+            <p>{error}</p>
+            <button type="button" className="btn" onClick={() => window.location.reload()}>Coba lagi</button>
+          </div>
         ) : orders.length === 0 ? (
           <div className="card">
             <p>Belum ada pesanan. Yuk mulai belanja! ♡</p>

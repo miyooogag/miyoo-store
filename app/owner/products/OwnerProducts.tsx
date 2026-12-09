@@ -22,10 +22,14 @@ export default function OwnerProducts() {
   const [editing, setEditing] = useState<P | null>(null);
 
   async function load() {
-    const r = await authedFetch("/api/owner/products");
-    const d = await r.json().catch(() => null);
-    if (!r.ok) { setMsg(d?.error || "Gagal memuat produk."); return; }
-    setItems(d.products || []);
+    try {
+      const r = await authedFetch("/api/owner/products");
+      const d = await r.json().catch(() => null);
+      if (!r.ok) { setMsg(d?.error || "Gagal memuat produk."); return; }
+      setItems(d.products || []);
+    } catch {
+      setMsg("Gagal memuat produk. Periksa koneksi lalu muat ulang.");
+    }
   }
   useEffect(() => { void load(); }, []);
 
