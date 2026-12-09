@@ -64,7 +64,12 @@ export default function ProfilPage() {
     } finally { setSaving(false); }
   }
   async function logout() {
+    // Keluar = satu-satunya cara sesi berakhir: hapus sesi localStorage
+    // DAN cookie server, supaya tidak auto-login lagi.
     await supabaseBrowser.auth.signOut();
+    try {
+      await fetch("/api/auth/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clear: true }) });
+    } catch {}
     router.push("/");
     router.refresh();
   }

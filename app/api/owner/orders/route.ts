@@ -1,53 +1,61 @@
+// API pesanan owner — hanya email owner (cek server-side via Bearer/cookie).
+// GET: semua pesanan + item (opsional ?code=...). PATCH: ubah status.
+// Status tampilan (Indonesia) dipetakan di lib/status.ts.
+//  - Setujui bukti: payment_status 'paid' + order_status 'processing'
+//  - Tolak bukti:  payment_status 'failed' + order_status 'rejected'
+//  - Kirim/Selesai: order_status 'completed' (otomatis paid bila belum)
+//  - Batalkan:      order_status 'cancelled'
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { adminSupabase } from "@/lib/supabase";
+import { getOwnerUser } from "@/lib/auth-server";
 
-async function authorizedOwner() {
-  const cookieStore = await cookies();
-  const client = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { cookies: { getAll() { return cookieStore.getAll() }, setAll(values: { name: string; value: string; options: CookieOptions }[]) { values.forEach(({ name, value, options }) => cookieStore.set(name, value, options)) } } });
-  const { data: { user } } = await client.auth.getUser();
-  return user?.email === process.env.OWNER_EMAIL;
+async function authorizedOwner(req: Request) {
+  return (await getOwnerUser(req)) !== null;
 }
 
 export async function GET(req: Request) {
-  if (!(await authorizedOwner())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await authorizedOwner(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const supabase = adminSupabase();
   const code = new URL(req.url).searchParams.get("code");
-  const { data: orders, error } = await supabase.from("orders").select("id,order_code,customer_name,customer_email,whatsapp,total_amount,payment_method,payment_status,order_status,created_at").order("created_at", { ascending: false });
+  const { data: orders, error } = await supabase
+    .from("orders")
+    .select("id,order_code,customer_name,customer_email,whatsapp,total_amount,payment_method,payment_status,order_status,payment_proof_path,created_at")
+    .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  const list = orders ?? [];
-  const ids = list.map((o: any) => o.id);
-  let items: any[] = [];
+  const list = (orders ?? []) as Record<string, unknown>[];
+  const ids = list.map((o) => o.id as string);
+  let items: Record<string, unknown>[] = [];
   if (ids.length) {
     const { data } = await supabase.from("order_items").select("id,order_id,product_id,product_name,quantity,unit_price,line_total").in("order_id", ids);
-    items = data ?? [];
+    items = (data ?? []) as Record<string, unknown>[];
   }
-  const productIds = [...new Set(items.map((i: any) => i.product_id).filter(Boolean))];
-  let products: any[] = [];
+  const productIds = [...new Set(items.map((i) => i.product_id as string).filter(Boolean))];
+  let products: Record<string, unknown>[] = [];
   if (productIds.length) {
     const { data } = await supabase.from("products").select("id,name,slug").in("id", productIds);
-    products = data ?? [];
+    products = (data ?? []) as Record<string, unknown>[];
   }
-  const byId = new Map(products.map((p: any) => [p.id, p]));
-  const withItems = list.map((o: any) => ({ ...o, items: items.filter((i: any) => i.order_id === o.id).map((i: any) => ({ ...i, product_slug: byId.get(i.product_id)?.slug ?? null, product_display_name: byId.get(i.product_id)?.name ?? i.product_name })) }));
+  const byId = new Map(products.map((p) => [p.id as string, p]));
+  const withItems: Record<string, unknown>[] = list.map((o) => ({
+    ...o,
+    items: items
+      .filter((i) => i.order_id === o.id)
+      .map((i) => ({ ...i, product_slug: (byId.get(i.product_id as string)?.slug as string) ?? null, product_display_name: (byId.get(i.product_id as string)?.name as string) ?? i.product_name })),
+  }));
   if (code) {
-    const one = withItems.find((o: any) => o.order_code === code);
+    const one = withItems.find((o) => o.order_code === code);
     if (!one) return NextResponse.json({ error: "Pesanan tidak ditemukan" }, { status: 404 });
     return NextResponse.json({ order: one });
   }
   return NextResponse.json({ orders: withItems });
 }
 
-const paymentStatuses = ["pending", "paid", "failed"] as const;
-const orderStatuses = ["pending_payment", "processing", "completed", "cancelled"] as const;
+const paymentStatuses = ["pending", "waiting_verification", "paid", "failed"] as const;
+const orderStatuses = ["pending_payment", "processing", "completed", "cancelled", "rejected"] as const;
 
-// PATCH /api/owner/orders — hanya Owner (session email === OWNER_EMAIL).
-// Body: { id?: string; code?: string; payment_status?: "pending" | "paid" | "failed"; order_status?: "pending_payment" | "processing" | "completed" | "cancelled" }
-// Menandai pesanan selesai otomatis menandai pembayaran lunas bila belum dikirim payment_status.
 export async function PATCH(req: Request) {
   try {
-    if (!(await authorizedOwner())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!(await authorizedOwner(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const body = await req.json().catch(() => null);
     const id = typeof body?.id === "string" && body.id.trim() ? body.id.trim() : undefined;
     const code = typeof body?.code === "string" && body.code.trim() ? body.code.trim() : undefined;
@@ -62,6 +70,7 @@ export async function PATCH(req: Request) {
     if (order_status !== undefined) {
       updates.order_status = order_status;
       if (order_status === "completed" && payment_status === undefined) updates.payment_status = "paid";
+      if (order_status === "rejected" && payment_status === undefined) updates.payment_status = "failed";
     }
     let query = adminSupabase().from("orders").update(updates).select("id,order_code,payment_status,order_status");
     if (id) query = query.eq("id", id);

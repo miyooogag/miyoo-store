@@ -1,41 +1,133 @@
-/* MIYOO STORE — tema game UI. Gambar karakter dipakai apa adanya dari
-   /public (file referensi asli), hanya diberi animasi CSS di sini. */
-:root { --miyoo-pink: #f7afcb; --miyoo-pink-deep: #e77aa8; --miyoo-cream: #fff8fb; --miyoo-ink: #5b3a4a; }
-body { padding-bottom: 86px; }
-/* ---------- Hero game ---------- */
-.game-hero { position: relative; overflow: hidden; border-radius: 28px; background: linear-gradient(135deg, #ffe9f3 0%, #ffd3e6 45%, #ffeef7 100%); border: 3px solid #fff; box-shadow: 0 18px 40px rgba(231, 122, 168, 0.28); }
-.game-hero-bgtext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: clamp(3rem, 11vw, 8rem); letter-spacing: 0.04em; color: #e77aa8; opacity: 0.13; white-space: nowrap; pointer-events: none; user-select: none; }
-.game-hero-grid { position: relative; display: grid; grid-template-columns: 300px 1fr 92px; gap: 1rem; align-items: stretch; padding: 1.25rem; }
-@media (max-width: 900px) { .game-hero-grid { grid-template-columns: 1fr; } .game-hero-rounds { flex-direction: row !important; justify-content: center; } }
-/* Panel kiri seperti buku catatan */
-.notebook { position: relative; background: repeating-linear-gradient(#fffdf6 0 30px, #ffe3ef 30px 31px); border-radius: 14px; border: 2px solid #f3c6d8; box-shadow: 4px 4px 0 rgba(231, 122, 168, 0.25); padding: 1rem 1rem 1rem 1.75rem; }
-.notebook::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 10px; background-image: radial-gradient(circle 4px, #e77aa8 98%, transparent 100%); background-size: 10px 26px; background-repeat: repeat-y; }
-.notebook h3 { color: var(--miyoo-ink); }
-/* Gambar referensi asli: hanya animasi mengambang + kedip halus */
-.game-character { width: 100%; height: auto; display: block; border-radius: 20px; border: 3px solid #fff; box-shadow: 0 14px 30px rgba(91, 58, 74, 0.25); animation: miyoo-float 4.5s ease-in-out infinite, miyoo-blink 6s ease-in-out infinite; transform-origin: 50% 90%; }
-@keyframes miyoo-float { 0%, 100% { transform: translateY(0) rotate(-0.4deg); } 50% { transform: translateY(-10px) rotate(0.6deg); } }
-@keyframes miyoo-blink { 0%, 92%, 100% { filter: brightness(1); } 95% { filter: brightness(1.18); } }
-@media (prefers-reduced-motion: reduce) { .game-character { animation: none; } }
-/* Tombol bulat kanan, gaya seperti di gambar referensi */
-.game-hero-rounds { display: flex; flex-direction: column; gap: 0.65rem; align-items: center; justify-content: center; }
-.game-round-btn { width: 64px; height: 64px; border-radius: 9999px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: radial-gradient(circle at 35% 30%, #ffffff, #ffd9e8 70%); border: 3px solid #fff; box-shadow: 0 6px 14px rgba(231, 122, 168, 0.45), inset 0 -3px 0 rgba(231, 122, 168, 0.35); color: #a34a70; font-size: 0.6rem; font-weight: 800; line-height: 1; text-align: center; transition: transform 0.15s ease; }
-.game-round-btn:hover { transform: translateY(-2px) scale(1.05); }
-.game-round-btn .game-round-icon { font-size: 1.35rem; line-height: 1; }
+/* MIYOO STORE — tema pixel toko Jepang.
+   Palet: merah #DE4A5B / #C23747, oranye #F39C3D, krem #FDF3E1,
+   kartu krem #FFF9EE, pink #F2D7DD/#FAE9EC, coklat #3B2320/#54312B,
+   hijau #3E9B5F. Latar: gambar toko pixel-art + overlay gelap.
+   Font: Baloo 2 (judul), Nunito (teks), Press Start 2P (aksen pixel). */
+:root { --miyoo-red:#DE4A5B; --miyoo-red-dark:#C23747; --miyoo-orange:#F39C3D; --miyoo-cream:#FDF3E1; --miyoo-card:#FFF9EE; --miyoo-pink:#F2D7DD; --miyoo-pink-soft:#FAE9EC; --miyoo-brown:#3B2320; --miyoo-brown-soft:#54312B; --miyoo-green:#3E9B5F; }
+body { padding-bottom: 92px; }
+.pixel-font { font-family:"Press Start 2P","Baloo 2",monospace; }
+
+/* ---------- Header ---------- */
+.site-header { background:#3B2320; color:#FDF3E1; position:sticky; top:0; z-index:50; border-bottom:3px solid #DE4A5B; }
+.site-header-inner { display:flex; align-items:center; gap:16px; min-height:72px; padding-top:8px; padding-bottom:8px; flex-wrap:wrap; }
+.site-logo { display:flex; align-items:center; gap:10px; font-weight:900; }
+.site-logo-mark { font-size:28px; }
+.site-logo-name { display:block; font-family:"Baloo 2",sans-serif; font-size:20px; letter-spacing:.04em; color:#fff; line-height:1.1; }
+.site-logo-sub { display:block; font-size:11px; color:#F2D7DD; font-weight:600; }
+.site-search { flex:1; min-width:180px; display:flex; background:#FFF9EE; border-radius:999px; overflow:hidden; border:2px solid #DE4A5B; }
+.site-search input { flex:1; border:0; background:transparent; padding:9px 14px; outline:none; color:#3B2320; min-width:0; }
+.site-search button { border:0; background:#DE4A5B; color:#fff; padding:0 14px; cursor:pointer; }
+.site-nav { display:flex; gap:16px; align-items:center; font-size:14px; font-weight:700; flex-wrap:wrap; }
+.site-nav a { position:relative; }
+.site-nav a:hover { color:#F39C3D; }
+.nav-badge { position:absolute; top:-9px; right:-12px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#DE4A5B; color:#fff; font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; }
+@media (max-width: 760px) { .site-nav { display:none; } }
+
+/* ---------- Lonceng notifikasi ---------- */
+.bell-btn { position:relative; background:#FFF9EE; border:2px solid #DE4A5B; border-radius:999px; width:40px; height:40px; font-size:18px; cursor:pointer; }
+.bell-badge { position:absolute; top:-7px; right:-7px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#F39C3D; color:#3B2320; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+.bell-panel { position:absolute; right:0; top:48px; width:min(340px,86vw); background:#FFF9EE; color:#3B2320; border:2px solid #DE4A5B; border-radius:18px; box-shadow:0 16px 40px rgba(59,35,32,.25); z-index:60; overflow:hidden; }
+
+/* ---------- Hero pixel ---------- */
+.pixel-hero { position:relative; border-radius:24px; overflow:hidden; border:3px solid #DE4A5B; box-shadow:0 18px 40px rgba(59,35,32,.25); }
+.pixel-hero-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.pixel-hero-overlay { position:absolute; inset:0; background:linear-gradient(180deg,rgba(59,35,32,.55) 0%,rgba(59,35,32,.25) 45%,rgba(59,35,32,.62) 100%); }
+.pixel-hero-content { position:relative; display:grid; grid-template-columns:1fr 300px; gap:16px; align-items:end; padding:32px 28px 20px; }
+.pixel-hero-text { color:#fff; }
+.pixel-kicker { font-family:"Press Start 2P",monospace; font-size:11px; letter-spacing:.08em; color:#F39C3D; background:rgba(59,35,32,.72); padding:8px 12px; border-radius:8px; display:inline-block; }
+.pixel-hero-text h1 { font-size:clamp(28px,4.4vw,46px); line-height:1.12; margin:16px 0 10px; text-shadow:0 3px 0 rgba(59,35,32,.55); }
+.pixel-hero-text p { margin:0 0 16px; color:#FDF3E1; text-shadow:0 1px 2px rgba(59,35,32,.7); }
+.pixel-hero-hello { font-size:13px; background:rgba(59,35,32,.6); border-radius:10px; padding:8px 12px; display:inline-block; margin-top:16px !important; }
+.pixel-hero-hello a { color:#F39C3D; font-weight:800; text-decoration:underline; }
+.pixel-hero-mascot { width:100%; max-width:300px; height:auto; justify-self:end; filter:drop-shadow(0 12px 18px rgba(0,0,0,.45)); animation:miyoo-float 4.5s ease-in-out infinite; }
+@keyframes miyoo-float { 0%,100% { transform:translateY(0) rotate(-.4deg); } 50% { transform:translateY(-10px) rotate(.6deg); } }
+@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } .pixel-hero-mascot { max-width:210px; justify-self:center; } }
+@media (prefers-reduced-motion: reduce) { .pixel-hero-mascot { animation:none; } }
+.pixel-banner { position:relative; background:rgba(59,35,32,.82); color:#FDF3E1; padding:14px 20px; display:flex; align-items:center; gap:16px; }
+.pixel-banner-slide { flex:1; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; animation:banner-in .4s ease; }
+@keyframes banner-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.pixel-banner-slide strong { color:#F39C3D; }
+.pixel-banner-slide a { color:#fff; font-weight:800; text-decoration:underline; white-space:nowrap; }
+.pixel-banner-dots { display:flex; gap:6px; }
+.pixel-banner-dots button { width:10px; height:10px; border-radius:999px; border:0; background:#F2D7DD; opacity:.6; cursor:pointer; padding:0; }
+.pixel-banner-dots button.active { background:#F39C3D; opacity:1; }
+.shop-open-banner { background:#FFF3BF; border:2px solid #F39C3D; color:#54312B; border-radius:14px; padding:10px 16px; font-weight:700; margin:16px 0; text-align:center; }
+.service-strips { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:0 0 8px; }
+.service-strip { background:#FFF9EE; border:2px solid #DE4A5B; border-radius:18px; padding:16px; display:flex; gap:12px; }
+.service-strip > span { font-size:26px; }
+.service-strip strong { display:block; margin-bottom:4px; }
+.service-strip p { margin:0; font-size:13px; color:#6b4a44; }
+@media (max-width: 760px) { .service-strips { grid-template-columns:1fr; } }
+
+/* ---------- Katalog ---------- */
+.category-chips { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 18px; }
+.category-chip { border:2px solid #DE4A5B; background:#FFF9EE; color:#3B2320; border-radius:999px; padding:8px 16px; font-weight:800; cursor:pointer; }
+.category-chip.active { background:#DE4A5B; color:#fff; }
+.product-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; }
+.product-card { background:#FFF9EE; border:2px solid #DE4A5B; border-radius:20px; overflow:hidden; box-shadow:0 10px 26px rgba(59,35,32,.10); display:flex; flex-direction:column; }
+.product-card-img { height:190px; background:#FAE9EC; display:grid; place-items:center; overflow:hidden; }
+.product-card-img img { width:100%; height:100%; object-fit:cover; }
+
 /* ---------- Navigasi bawah ---------- */
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255, 248, 251, 0.96); backdrop-filter: blur(8px); border-top: 2px solid #f7afcb; box-shadow: 0 -6px 20px rgba(231, 122, 168, 0.18); padding-bottom: env(safe-area-inset-bottom); }
-.bottom-nav-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); }
-.bottom-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.55rem 0.25rem 0.65rem; color: #9a6b80; font-size: 0.72rem; font-weight: 700; }
-.bottom-nav-item .bottom-nav-icon { font-size: 1.3rem; line-height: 1; width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: #fff; border: 2px solid #f3c6d8; }
-.bottom-nav-item.active { color: #d14f8a; }
-.bottom-nav-item.active .bottom-nav-icon { background: radial-gradient(circle at 35% 30%, #fff, #ffd9e8 75%); border-color: #e77aa8; box-shadow: 0 4px 10px rgba(231, 122, 168, 0.4); }
-.bottom-nav-badge { position: absolute; top: 2px; right: calc(50% - 24px); min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9999px; background: #e7548a; color: #fff; font-size: 0.65rem; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-/* ---------- Loading screen tema game ---------- */
-.loading-screen { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; text-align: center; background: linear-gradient(160deg, #ffe9f3 0%, #ffd3e6 50%, #fff3d6 100%); transition: opacity 0.5s ease; }
-.loading-screen.hide { opacity: 0; pointer-events: none; }
-.loading-logo { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 900; letter-spacing: 0.05em; color: #d14f8a; text-shadow: 0 3px 0 #fff, 0 6px 18px rgba(231, 122, 168, 0.45); }
-.loading-character { width: min(420px, 88vw); border-radius: 22px; border: 3px solid #fff; box-shadow: 0 16px 34px rgba(231, 122, 168, 0.35); animation: miyoo-float 3.5s ease-in-out infinite; }
-.loading-bar { width: min(320px, 80vw); height: 14px; border-radius: 9999px; background: #fff; border: 2px solid #f7afcb; overflow: hidden; }
-.loading-bar > span { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #f7afcb, #e77aa8, #ffd166); animation: loading-fill 1.8s ease forwards; }
-@keyframes loading-fill { from { width: 8%; } to { width: 100%; } }
-.loading-stars { font-size: 1.2rem; letter-spacing: 0.4em; animation: miyoo-blink 2s ease-in-out infinite; }
-/* Badge keranjang menempel pada itemnya, bukan pada nav. */.bottom-nav-item{position:relative;}
+.bottom-nav { position:fixed; left:0; right:0; bottom:0; z-index:40; background:rgba(59,35,32,.97); border-top:3px solid #DE4A5B; box-shadow:0 -6px 20px rgba(59,35,32,.3); padding-bottom:env(safe-area-inset-bottom); }
+.bottom-nav-inner { max-width:720px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); }
+.bottom-nav-item { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:.55rem .25rem .65rem; color:#F2D7DD; font-size:.72rem; font-weight:700; }
+.bottom-nav-item .bottom-nav-icon { font-size:1.3rem; line-height:1; width:44px; height:44px; border-radius:9999px; display:flex; align-items:center; justify-content:center; background:#54312B; border:2px solid #F2D7DD; }
+.bottom-nav-item.active { color:#F39C3D; }
+.bottom-nav-item.active .bottom-nav-icon { background:#DE4A5B; border-color:#F39C3D; box-shadow:0 4px 10px rgba(222,74,91,.5); }
+.bottom-nav-badge { position:absolute; top:2px; right:calc(50% - 24px); min-width:18px; height:18px; padding:0 4px; border-radius:9999px; background:#F39C3D; color:#3B2320; font-size:.65rem; font-weight:800; display:flex; align-items:center; justify-content:center; }
+
+/* ---------- Tombol musik melayang ---------- */
+.music-fab { position:fixed; right:18px; bottom:104px; z-index:45; width:52px; height:52px; border-radius:999px; border:3px solid #fff; background:#DE4A5B; color:#fff; font-size:22px; cursor:pointer; box-shadow:0 8px 20px rgba(59,35,32,.35); }
+
+/* ---------- Efek ketuk ---------- */
+.tap-layer { position:fixed; inset:0; z-index:90; pointer-events:none; overflow:hidden; }
+.tap-hand { position:fixed; width:44px; height:auto; pointer-events:none; animation:tap-pop .48s ease-out forwards; filter:drop-shadow(0 2px 3px rgba(0,0,0,.3)); }
+@keyframes tap-pop { 0% { transform:scale(.7) rotate(-6deg); opacity:1; } 100% { transform:scale(1.15) rotate(0deg) translateY(-14px); opacity:0; } }
+
+/* ---------- Loading screen ---------- */
+.loading-screen { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1rem; padding:1.5rem; text-align:center; transition:opacity .5s ease; overflow:hidden; }
+.loading-screen.hide { opacity:0; pointer-events:none; }
+.loading-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.55); }
+.loading-screen > *:not(.loading-bg) { position:relative; }
+.loading-logo { font-size:clamp(2rem,8vw,3.2rem); font-weight:900; letter-spacing:.05em; color:#fff; text-shadow:0 3px 0 #DE4A5B,0 6px 18px rgba(0,0,0,.5); }
+.loading-character { width:min(300px,70vw); height:auto; animation:miyoo-float 3.5s ease-in-out infinite; filter:drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
+.loading-bar { width:min(320px,80vw); height:14px; border-radius:9999px; background:#FFF9EE; border:2px solid #DE4A5B; overflow:hidden; }
+.loading-bar > span { display:block; height:100%; border-radius:9999px; background:linear-gradient(90deg,#DE4A5B,#F39C3D,#3E9B5F); animation:loading-fill 1.8s ease forwards; }
+@keyframes loading-fill { from { width:8%; } to { width:100%; } }
+.loading-stars { font-size:1.2rem; letter-spacing:.4em; color:#F39C3D; }
+
+/* ---------- Chat ---------- */
+.chat-room { background:#FFF9EE; border:2px solid #DE4A5B; border-radius:20px; overflow:hidden; }
+.chat-room-head { display:flex; gap:12px; align-items:center; padding:14px 16px; border-bottom:2px solid #F2D7DD; background:#FAE9EC; }
+.chat-mascot { width:56px; height:auto; }
+.chat-messages { display:flex; flex-direction:column; gap:10px; padding:16px; min-height:280px; max-height:60vh; overflow-y:auto; }
+.chat-bubble { max-width:82%; border-radius:16px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; }
+.chat-bubble.buyer { align-self:flex-end; background:#DE4A5B; color:#fff; border-bottom-right-radius:4px; }
+.chat-bubble.owner { align-self:flex-start; background:#fff; border:2px solid #F2D7DD; border-bottom-left-radius:4px; }
+.chat-sender { font-size:11px; font-weight:800; opacity:.85; }
+.chat-body { white-space:pre-wrap; word-break:break-word; font-size:14px; }
+.chat-photo { max-width:220px; border-radius:12px; display:block; }
+.chat-time { font-size:11px; opacity:.75; align-self:flex-end; }
+.chat-form { display:flex; gap:8px; padding:12px; border-top:2px solid #F2D7DD; }
+.chat-photo-btn { display:flex; align-items:center; justify-content:center; width:46px; height:46px; border-radius:13px; background:#FAE9EC; border:2px solid #F2D7DD; cursor:pointer; font-size:20px; flex-shrink:0; }
+.owner-inbox { display:grid; grid-template-columns:260px 1fr; gap:16px; }
+@media (max-width: 760px) { .owner-inbox { grid-template-columns:1fr; } }
+.owner-inbox-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; align-content:start; }
+.owner-inbox-list button { width:100%; text-align:left; background:#FAE9EC; border:2px solid #F2D7DD; border-radius:14px; padding:10px 12px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+.owner-inbox-list button.active { border-color:#DE4A5B; background:#fff; }
+.owner-inbox-preview { font-size:12px; color:#8a6a72; }
+.owner-inbox-room { min-width:0; }
+
+/* ---------- Timeline status pesanan ---------- */
+.status-timeline { list-style:none; margin:0; padding:0; display:grid; gap:0; }
+.status-timeline li { display:flex; gap:12px; padding:10px 0; color:#8a6a72; }
+.status-timeline li .dot { width:22px; height:22px; border-radius:999px; border:2px solid #F2D7DD; background:#fff; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:12px; }
+.status-timeline li.done { color:#3B2320; font-weight:700; }
+.status-timeline li.done .dot { background:#3E9B5F; border-color:#3E9B5F; color:#fff; }
+.status-timeline li.current { color:#C23747; font-weight:800; }
+.status-timeline li.current .dot { background:#DE4A5B; border-color:#DE4A5B; color:#fff; }
+
+/* ---------- Footer ---------- */
+.site-footer { background:#3B2320; color:#F2D7DD; padding:28px 0 20px; text-align:center; font-size:13px; border-top:3px solid #DE4A5B; margin-top:48px; }
+.site-footer strong { color:#fff; }

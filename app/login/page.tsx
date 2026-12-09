@@ -1,11 +1,14 @@
+// Login & daftar pembeli (Supabase Auth).
+// Sesi PERSISTEN: sekali login, sesi tersimpan di localStorage perangkat
+// (auto-refresh token) — pembeli tetap login walau menutup browser/HP,
+// baru keluar kalau sengaja menekan Logout. Lihat lib/supabase-browser.ts.
 "use client";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-// Login & daftar pembeli (Supabase Auth). Pembeli wajib login sebelum
-// checkout; pesanan tersimpan di akun mereka lewat email akunnya.
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -60,7 +63,7 @@ function LoginForm() {
     <main style={{ maxWidth: 480, margin: "0 auto", padding: "1.5rem 1rem 2rem" }}>
       <div className="card">
         <h1 style={{ marginTop: 0 }}>{mode === "daftar" ? "Daftar Akun ♡" : "Masuk ke MIYOO STORE"}</h1>
-        <p style={{ color: "#9a6b80" }}>Pesananmu tersimpan di akunmu dan bisa dilihat lagi di halaman Pesanan.</p>
+        <p style={{ color: "#9a6b80" }}>Pesananmu tersimpan di akunmu dan bisa dilihat lagi di halaman Pesanan. Cukup login sekali — sesi tersimpan di perangkatmu sampai kamu keluar.</p>
         <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
           <button type="button" className="btn" style={mode === "masuk" ? {} : { opacity: 0.6 }} onClick={() => setMode("masuk")}>Masuk</button>
           <button type="button" className="btn" style={mode === "daftar" ? {} : { opacity: 0.6 }} onClick={() => setMode("daftar")}>Daftar</button>

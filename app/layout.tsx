@@ -1,10 +1,30 @@
 import type { Metadata } from "next";
+import { Baloo_2, Nunito, Press_Start_2P } from "next/font/google";
 import "./globals.css";
 import "./game-ui.css";
-import WhatsAppButton from "@/components/WhatsAppButton";
 import LoadingScreen from "@/components/LoadingScreen";
 import BottomNav from "@/components/BottomNav";
-export const metadata: Metadata = { title: "MIYOO STORE — Little Things, Happy Shopping ♡", description: "Your little happy place for digital goodies." };
-export default function RootLayout({children}:{children: React.ReactNode}) {
-return <html lang="id"><body><LoadingScreen />{children}<WhatsAppButton/><BottomNav/><script>{`window.addEventListener("load",function(){document.querySelectorAll(".btn").forEach(function(b){b.addEventListener("click",function(){try{var C=window.AudioContext||window.webkitAudioContext;var ctx=new C();var o=ctx.createOscillator();var g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(600,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(300,ctx.currentTime+0.08);g.gain.setValueAtTime(0.15,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.08);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.08);}catch(e){}});});`}</script></body></html>;
+import MusicToggle from "@/components/MusicToggle";
+import TapEffect from "@/components/TapEffect";
+import SessionSync from "@/components/SessionSync";
+
+const baloo = Baloo_2({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-baloo", display: "swap" });
+const nunito = Nunito({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-nunito", display: "swap" });
+const pressStart = Press_Start_2P({ subsets: ["latin"], weight: ["400"], variable: "--font-press", display: "swap" });
+
+export const metadata: Metadata = { title: "MIYOO STORE — Toko Digital Kecil & Hangat", description: "Produk digital pilihan: AI Tools, Editing, Desain & lainnya. Pembayaran manual, dikirim owner setelah terverifikasi." };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="id" className={`${baloo.variable} ${nunito.variable} ${pressStart.variable}`}>
+      <body>
+        <SessionSync />
+        <LoadingScreen />
+        {children}
+        <MusicToggle />
+        <TapEffect />
+        <BottomNav />
+      </body>
+    </html>
+  );
 }

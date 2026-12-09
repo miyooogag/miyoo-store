@@ -1,10 +1,11 @@
+// Keranjang belanja pembeli (localStorage per perangkat).
+// Tamu boleh checkout tanpa login — pesanan diikat guest_id.
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { readCart, setCartQty, removeFromCart, type CartItem } from "@/lib/cart";
-// Keranjang belanja pembeli (localStorage). Checkout membutuhkan login,
-// supaya pesanan tersimpan di akun pembeli.
+
 export default function Cart() {
   const [items, setItems] = useState<CartItem[]>([]);
   useEffect(() => {
@@ -38,10 +39,10 @@ export default function Cart() {
                     <Link href={`/products/${it.slug}`}><strong>{it.name}</strong></Link>
                     <p style={{ margin: "4px 0" }}>Rp {it.price.toLocaleString("id-ID")}</p>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                      <button type="button" className="btn" aria-label="Kurangi jumlah" onClick={() => setCartQty(it.id, it.qty - 1)}>−</button>
+                      <button type="button" className="btn secondary" aria-label="Kurangi jumlah" onClick={() => setCartQty(it.id, it.qty - 1)}>−</button>
                       <span>{it.qty}</span>
-                      <button type="button" className="btn" aria-label="Tambah jumlah" onClick={() => setCartQty(it.id, it.qty + 1)}>＋</button>
-                      <button type="button" className="btn" onClick={() => removeFromCart(it.id)}>Hapus</button>
+                      <button type="button" className="btn secondary" aria-label="Tambah jumlah" onClick={() => setCartQty(it.id, it.qty + 1)}>＋</button>
+                      <button type="button" className="btn secondary" onClick={() => removeFromCart(it.id)}>Hapus</button>
                     </div>
                   </div>
                   <strong>Rp {(it.price * it.qty).toLocaleString("id-ID")}</strong>
@@ -52,7 +53,7 @@ export default function Cart() {
               <div>
                 <div>Total</div>
                 <strong style={{ fontSize: 22 }}>Rp {total.toLocaleString("id-ID")}</strong>
-                <p style={{ margin: 0, fontSize: 13, color: "#987f87" }}>Checkout membutuhkan login — pesanan tersimpan di akunmu.</p>
+                <p style={{ margin: 0, fontSize: 13, color: "#987f87" }}>Tamu boleh checkout — pesanan tersimpan di perangkatmu. Masuk akun supaya tersimpan permanen.</p>
               </div>
               <Link href="/checkout?cart=1" className="btn">Lanjut ke Checkout ♡</Link>
             </div>

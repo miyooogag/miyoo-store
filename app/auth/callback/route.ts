@@ -3,6 +3,10 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 // Callback konfirmasi email Supabase Auth: menukar kode dari email
 // menjadi sesi login, lalu mengarahkan pembeli ke halaman tujuan.
+// Cookie sesi diset dengan maxAge panjang (30 hari) supaya sesi persisten
+// — pembeli cukup login sekali, bukan cookie sesi yang hilang saat tab
+// ditutup. Sesi utama tetap di localStorage (lib/supabase-browser.ts).
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -13,11 +17,12 @@ export async function GET(request: Request) {
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
+        cookieOptions: { maxAge: COOKIE_MAX_AGE, path: "/", sameSite: "lax" },
         cookies: {
           getAll: () => cookieStore.getAll(),
           setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
             try {
-              cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+              cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, { ...options, maxAge: COOKIE_MAX_AGE, path: "/" }));
             } catch {}
           },
         },

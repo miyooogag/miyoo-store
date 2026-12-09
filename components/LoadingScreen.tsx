@@ -1,9 +1,9 @@
+// Layar loading bertema pixel: logo, maskot cutout di atas latar toko,
+// dan bar loading. Tampil sebentar sekali per sesi, lalu memudar.
 "use client";
 import { useEffect, useState } from "react";
-import { GAME_REFERENCE_IMAGE, STORE_NAME } from "@/lib/site";
-// Layar loading bertema game yang sama dengan toko: warna pink, logo
-// MIYOO STORE, dan gambar referensi ASLI (bukan hasil AI). Tampil sebentar
-// sekali per sesi, lalu memudar dan toko terbuka.
+import { MASCOT_CUTOUT, STORE_BG, STORE_NAME } from "@/lib/site";
+
 export default function LoadingScreen() {
   const [show, setShow] = useState(true);
   const [hide, setHide] = useState(false);
@@ -25,12 +25,12 @@ export default function LoadingScreen() {
   if (!show) return null;
   return (
     <div className={`loading-screen${hide ? " hide" : ""}`} role="status" aria-label="Memuat MIYOO STORE">
+      <img src={STORE_BG} alt="" aria-hidden className="loading-bg" />
       <div className="loading-stars" aria-hidden>✦ ♡ ✦</div>
       <div className="loading-logo">{STORE_NAME}</div>
-      {/* Gambar referensi asli, dipakai langsung tanpa diubah */}
-      <img src={GAME_REFERENCE_IMAGE} alt="Karakter MIYOO STORE" className="loading-character" />
+      <img src={MASCOT_CUTOUT} alt="Maskot MIYOO STORE" className="loading-character" />
       <div className="loading-bar"><span /></div>
-      <p style={{ color: "#a34a70", fontWeight: 700 }}>Memuat tokomu… ♡</p>
+      <p style={{ color: "#5b3a4a", fontWeight: 700 }}>Memuat tokomu… ♡</p>
     </div>
   );
 }
