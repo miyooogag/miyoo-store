@@ -26,8 +26,8 @@ function ChatPageInner() {
       setError("");
       try {
         // Chat dikunci: hanya pembeli yang sudah daftar/login.
-        const { data } = await supabaseBrowser.auth.getUser();
-        if (!data.user) {
+        const { data: sessionData } = await supabaseBrowser.auth.getUser();
+        if (!sessionData.user) {
           setLocked(true);
           return;
         }
