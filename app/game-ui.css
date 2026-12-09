@@ -32,14 +32,26 @@ body { padding-bottom: 92px; }
 .pixel-hero { position:relative; border-radius:24px; overflow:hidden; border:3px solid #DE4A5B; box-shadow:0 18px 40px rgba(59,35,32,.25); }
 .pixel-hero-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .pixel-hero-overlay { position:absolute; inset:0; background:linear-gradient(180deg,rgba(59,35,32,.55) 0%,rgba(59,35,32,.25) 45%,rgba(59,35,32,.62) 100%); }
-.pixel-hero-content { position:relative; display:grid; grid-template-columns:1fr; gap:16px; align-items:end; padding:32px 28px 20px; }
+.pixel-hero-content { position:relative; display:grid; grid-template-columns:1fr 250px; gap:16px; align-items:end; padding:32px 28px 20px; }
 .pixel-hero-text { color:#fff; }
 .pixel-kicker { font-family:"Press Start 2P",monospace; font-size:11px; letter-spacing:.08em; color:#F39C3D; background:rgba(59,35,32,.72); padding:8px 12px; border-radius:8px; display:inline-block; }
 .pixel-hero-text h1 { font-size:clamp(28px,4.4vw,46px); line-height:1.12; margin:16px 0 10px; text-shadow:0 3px 0 rgba(59,35,32,.55); }
 .pixel-hero-text p { margin:0 0 16px; color:#FDF3E1; text-shadow:0 1px 2px rgba(59,35,32,.7); }
 .pixel-hero-hello { font-size:13px; background:rgba(59,35,32,.6); border-radius:10px; padding:8px 12px; display:inline-block; margin-top:16px !important; }
 .pixel-hero-hello a { color:#F39C3D; font-weight:800; text-decoration:underline; }
-@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } }
+@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } .mascot-pria-stage { margin:0 auto; } }
+
+/* ---------- Maskot pria (9 ekspresi, tap = ganti ekspresi + bubble chat) ---------- */
+.mascot-pria-stage { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:280px; }
+.mascot-pria-btn { background:none; border:0; padding:0; cursor:pointer; line-height:0; }
+.mascot-pria-img { width:250px; max-width:70vw; height:auto; display:block; filter:drop-shadow(0 10px 18px rgba(59,35,32,.45)); animation:mascot-pria-breathe 4s ease-in-out infinite; }
+@keyframes mascot-pria-breathe { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+.mascot-pria-bubble { position:absolute; bottom:calc(100% - 70px); left:50%; transform:translateX(-50%); width:max-content; max-width:280px; background:#FFF9EE; color:#3B2320; border:2px solid #DE4A5B; border-radius:16px; padding:10px 14px; font-size:14px; font-weight:600; line-height:1.4; box-shadow:0 10px 24px rgba(59,35,32,.3); z-index:5; animation:mascot-pria-bubble-in .25s ease; text-align:center; }
+.mascot-pria-bubble::after { content:""; position:absolute; left:50%; bottom:-9px; transform:translateX(-50%); border:9px solid transparent; border-top-color:#DE4A5B; border-bottom:0; }
+@keyframes mascot-pria-bubble-in { from { opacity:0; transform:translateX(-50%) translateY(8px) scale(.94); } to { opacity:1; transform:translateX(-50%) translateY(0) scale(1); } }
+.mascot-pria-hint { margin:6px 0 0; font-size:12px; font-weight:700; color:#FDF3E1; text-shadow:0 1px 2px rgba(59,35,32,.8); }
+@media (max-width: 760px) { .mascot-pria-img { width:200px; } .mascot-pria-bubble { max-width:86vw; } }
+@media (prefers-reduced-motion: reduce) { .mascot-pria-img, .mascot-pria-bubble { animation:none; } }
 .pixel-banner { position:relative; background:rgba(59,35,32,.82); color:#FDF3E1; padding:14px 20px; display:flex; align-items:center; gap:16px; }
 .pixel-banner-slide { flex:1; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; animation:banner-in .4s ease; }
 @keyframes banner-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }

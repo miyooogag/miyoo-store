@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import MascotPria from "@/components/MascotPria";
 import { STORE_BG } from "@/lib/site";
 
 const BANNERS = [
@@ -57,6 +58,7 @@ export default function GameHero() {
               <p className="pixel-hero-hello">Halo, Tamu ♡ — <Link href="/login">masuk</Link> supaya pesananmu tersimpan di akunmu. Cukup login sekali, sesi tersimpan di perangkatmu.</p>
             )}
           </div>
+          <MascotPria />
         </div>
         <div className="pixel-banner" role="region" aria-label="Info toko">
           <div className="pixel-banner-slide" key={banner}>
