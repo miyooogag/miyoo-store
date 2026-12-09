@@ -11,7 +11,9 @@ import { getAuthUser, isOwnerEmail } from "@/lib/auth-server";
 
 export async function POST(req: Request) {
   try {
-    const code = new URL(req.url).pathname.split("/").filter(Boolean).pop() ?? "";
+    // URL: /api/orders/[code]/complete -> kode pesanan adalah segmen ke-2 terakhir.
+    const parts = new URL(req.url).pathname.split("/").filter(Boolean);
+    const code = parts[parts.length - 2] ?? "";
     if (!code) return NextResponse.json({ error: "Kode pesanan tidak ditemukan." }, { status: 404 });
     const body = await req.json().catch(() => null) as { guest_id?: string } | null;
     const guestId = typeof body?.guest_id === "string" ? body.guest_id : undefined;
