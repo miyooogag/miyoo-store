@@ -23,7 +23,7 @@ function CheckoutForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [payment, setPayment] = useState("bank_transfer");
+  const [payment, setPayment] = useState("dana");
   const [lines, setLines] = useState<Line[] | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -103,15 +103,12 @@ function CheckoutForm() {
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama lengkap" required />
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required readOnly={loggedIn} title={loggedIn ? "Email akunmu — pesanan tersimpan di akun ini" : ""} />
             <input className="input" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Nomor WhatsApp (opsional)" />
-            <label>Metode pembayaran
-              <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)}>
-                <option value="bank_transfer">Transfer bank (verifikasi manual)</option>
-                <option value="qris">QRIS (belum dikonfigurasi — hubungi owner bila memilih ini)</option>
-              </select>
-            </label>
+            <p style={{ background: "#FDF3E1", border: "2px solid #DE4A5B", borderRadius: 12, padding: "10px 12px", fontSize: 13 }}>
+              Metode pembayaran: <strong>DANA</strong> (transfer manual — uang langsung masuk DANA owner, bukan QRIS).
+            </p>
             <button className="btn" type="submit" disabled={submitting}>{submitting ? "Membuat pesanan…" : "Buat pesanan"}</button>
           </form>
-          <p style={{ fontSize: 12, color: "#987f87" }}>Pesanan dibuat dengan status menunggu pembayaran. Produk digital baru dikirim setelah pembayaran diverifikasi owner. TIDAK ada pembayaran otomatis — QRIS masih menunggu konfigurasi gateway.</p>
+          <p style={{ fontSize: 12, color: "#987f87" }}>Pesanan dibuat dengan status menunggu pembayaran. Produk digital baru dikirim setelah pembayaran diverifikasi owner. TIDAK ada pembayaran otomatis — bayar via DANA sebesar total pesanan, lalu upload buktinya di halaman pesanan.</p>
         </div>
       </main>
     </>

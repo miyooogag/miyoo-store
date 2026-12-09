@@ -3,14 +3,15 @@
 import Header from "@/components/Header";
 import CompletionCelebration from "@/components/CompletionCelebration";
 import ProofUpload from "@/components/ProofUpload";
+import DanaPayBox from "@/components/DanaPayBox";
 import { adminSupabase } from "@/lib/supabase";
 import { orderStatusLabel, paymentStatusLabel } from "@/lib/status";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-const BANK_CONFIGURED =
-  !!process.env.BANK_NAME && !!process.env.BANK_ACCOUNT_NUMBER && !!process.env.BANK_ACCOUNT_HOLDER;
+const DANA_CONFIGURED =
+  !!process.env.DANA_NUMBER && !!process.env.DANA_ACCOUNT_NAME;
 
 export default async function OrderPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -112,20 +113,17 @@ export default async function OrderPage({ params }: { params: Promise<{ code: st
           </ul>
         )}
         <p>Total: <strong>Rp {Number(order.total_amount).toLocaleString("id-ID")}</strong></p>
-        <p>Metode: {order.payment_method === "qris" ? "QRIS" : "Transfer bank"}</p>
+        <p>Metode: DANA</p>
 
-        <h2 style={{ marginTop: 24 }}>Pembayaran manual</h2>
-        {order.payment_method === "qris" ? (
-          <p>QRIS <strong>belum dikonfigurasi</strong> — gateway pembayaran belum dipasang. Silakan hubungi owner lewat chat untuk instruksi pembayaran, atau buat ulang pesanan dengan transfer bank.</p>
-        ) : BANK_CONFIGURED ? (
-          <div style={{ background: "#FFF3BF", border: "2px solid #F39C3D", borderRadius: 14, padding: 14 }}>
-            <p style={{ margin: "0 0 4px" }}>Transfer ke rekening berikut sebesar <strong>Rp {Number(order.total_amount).toLocaleString("id-ID")}</strong>:</p>
-            <p style={{ margin: "0 0 4px" }}><strong>{process.env.BANK_NAME}</strong></p>
-            <p style={{ margin: "0 0 4px" }}>No. rekening: <strong>{process.env.BANK_ACCOUNT_NUMBER}</strong></p>
-            <p style={{ margin: 0 }}>a.n. {process.env.BANK_ACCOUNT_HOLDER}</p>
-          </div>
+        <h2 style={{ marginTop: 24 }}>Pembayaran manual — DANA</h2>
+        {DANA_CONFIGURED ? (
+          <DanaPayBox
+            amount={Number(order.total_amount)}
+            danaNumber={process.env.DANA_NUMBER as string}
+            danaName={process.env.DANA_ACCOUNT_NAME as string}
+          />
         ) : (
-          <p>Detail rekening belum diisi owner. Silakan <strong>hubungi owner lewat chat</strong> untuk instruksi pembayaran.</p>
+          <p>Detail DANA belum diisi owner. Silakan <strong>hubungi owner lewat chat</strong> untuk instruksi pembayaran.</p>
         )}
 
         {!isCompleted && !isCancelled && !isRejected ? (

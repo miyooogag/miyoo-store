@@ -10,7 +10,7 @@ import { MASCOT_CUTOUT, STORE_BG } from "@/lib/site";
 
 const BANNERS = [
   { title: "Produk digital pilihan", text: "AI Tools, Editing, Desain & lainnya — langsung dipakai setelah pembayaran terverifikasi.", cta: "Lihat katalog", href: "/#products" },
-  { title: "Bayar manual, aman", text: "Transfer bank atau QRIS. Upload bukti, owner verifikasi, produk dikirim manual.", cta: "Cara belanja", href: "/#cara-belanja" },
+  { title: "Bayar manual, aman", text: "Bayar via DANA. Upload bukti, owner verifikasi, produk dikirim manual.", cta: "Cara belanja", href: "/#cara-belanja" },
   { title: "Ada yang ditanyakan?", text: "Chat owner langsung di dalam aplikasi — bisa kirim foto juga.", cta: "Buka chat", href: "/chat" },
 ];
 
@@ -74,7 +74,7 @@ export default function GameHero() {
       </div>
       <p className="shop-open-banner">🟢 Toko buka — pembayaran &amp; pengiriman diproses manual oleh owner.</p>
       <div className="service-strips" id="cara-belanja">
-        <div className="service-strip"><span aria-hidden>💳</span><div><strong>Pembayaran manual</strong><p>Transfer bank / QRIS, lalu upload bukti di halaman pesanan.</p></div></div>
+        <div className="service-strip"><span aria-hidden>💳</span><div><strong>Pembayaran manual</strong><p>Bayar via DANA, lalu upload bukti di halaman pesanan.</p></div></div>
         <div className="service-strip"><span aria-hidden>📦</span><div><strong>Pengiriman manual</strong><p>Produk digital dikirim owner setelah pembayaran terverifikasi.</p></div></div>
         <div className="service-strip"><span aria-hidden>💬</span><div><strong>Dukungan pelanggan</strong><p>Chat di dalam aplikasi — tanya produk atau pesanan kapan saja.</p></div></div>
       </div>

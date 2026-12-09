@@ -12,7 +12,7 @@ import { formatRp, formatDate, orderStatusLabel, paymentStatusLabel } from "@/li
 type OrderItem = { product_name: string; product_display_name?: string; product_slug?: string | null; quantity: number; unit_price: number; line_total: number };
 type Order = { id: string; order_code: string; customer_name: string; customer_email: string; whatsapp: string | null; total_amount: number; payment_method: string; payment_status: string; order_status: string; payment_proof_path: string | null; created_at: string; items: OrderItem[] };
 
-function paymentLabel(m: string) { return m === "qris" ? "QRIS" : m === "bank_transfer" ? "Transfer Bank" : m; }
+function paymentLabel(m: string) { return m === "dana" ? "DANA" : m === "qris" ? "QRIS" : m === "bank_transfer" ? "Transfer Bank" : m; }
 
 export default function OwnerOrders() {
   const [orders, setOrders] = useState<Order[]>([]);

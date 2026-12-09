@@ -6,7 +6,7 @@
 // POST /api/chat/conversations — buat/ambil percakapan (konteks produk/pesanan).
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
-import { getAuthUser, getOwnerUser } from "@/lib/auth-server";
+import { getAuthUser, isOwnerEmail } from "@/lib/auth-server";
 import { z } from "zod";
 
 const createSchema = z.object({
@@ -19,10 +19,15 @@ const createSchema = z.object({
 export async function GET(req: Request) {
   try {
     const db = adminSupabase();
+    // Validasi token SEKALI saja, lalu turunkan status owner dari user yang
+    // sama. Sebelumnya getAuthUser() dipanggil dua kali (sekali langsung,
+    // sekali lewat getOwnerUser()) — kalau panggilan kedua gagal sesaat
+    // (token kedaluwarsa / gangguan Auth), owner tiba-tiba dianggap bukan
+    // owner dan inbox menampilkan daftar kosong.
     const user = await getAuthUser(req);
-    const isOwner = (await getOwnerUser(req)) !== null;
+    const isOwner = user !== null && isOwnerEmail(user.email);
     // Chat dikunci: bukan owner dan belum login -> tidak ada percakapan.
-    if (!isOwner && !user) return NextResponse.json({ conversations: [] });
+    if (!isOwner && !user) return NextResponse.json({ conversations: [], is_owner: false });
     const url = new URL(req.url);
     const guestId = url.searchParams.get("guest_id") ?? undefined;
     let query = db.from("conversations").select("id,buyer_id,guest_id,buyer_name,order_code,created_at,updated_at").order("updated_at", { ascending: false }).limit(100);
@@ -61,7 +66,7 @@ export async function GET(req: Request) {
       );
       for (const [id, avatar] of enriched) avatarByConv[id] = avatar;
     }
-    return NextResponse.json({ conversations: list.map((c) => ({ ...c, last_message: lastByConv[c.id] ?? null, buyer_avatar: avatarByConv[c.id] ?? null })) });
+    return NextResponse.json({ conversations: list.map((c) => ({ ...c, last_message: lastByConv[c.id] ?? null, buyer_avatar: avatarByConv[c.id] ?? null })), is_owner: isOwner });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Gagal memuat percakapan." }, { status: 500 });

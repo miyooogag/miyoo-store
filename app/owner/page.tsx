@@ -36,7 +36,7 @@ export default async function OwnerPage() {
     cur.total += Number(o.total_amount);
     customers.set(o.customer_email, cur);
   }
-  const bankConfigured = !!process.env.BANK_NAME && !!process.env.BANK_ACCOUNT_NUMBER && !!process.env.BANK_ACCOUNT_HOLDER;
+  const danaConfigured = !!process.env.DANA_NUMBER && !!process.env.DANA_ACCOUNT_NAME;
 
   return (
     <main className="container" style={{ padding: "35px 0" }}>
@@ -91,8 +91,8 @@ export default async function OwnerPage() {
 
       <section className="card" id="owner-pengaturan" style={{ marginTop: 20 }}>
         <h2 style={{ marginTop: 0 }}>⚙️ Pengaturan toko</h2>
-        <p><strong>Bank transfer:</strong> {bankConfigured ? `dikonfigurasi — ${process.env.BANK_NAME} a.n. ${process.env.BANK_ACCOUNT_HOLDER} (${maskAccount(process.env.BANK_ACCOUNT_NUMBER)})` : "belum dikonfigurasi — isi BANK_NAME, BANK_ACCOUNT_NUMBER, BANK_ACCOUNT_HOLDER di Vercel Environment Variables."}</p>
-        <p><strong>QRIS:</strong> belum dikonfigurasi — gateway pembayaran (mis. Midtrans/Xendit) belum dipasang. Jangan tampilkan QR palsu; pembeli diarahkan hubungi owner lewat chat.</p>
+        <p><strong>DANA:</strong> {danaConfigured ? `dikonfigurasi — a.n. ${process.env.DANA_ACCOUNT_NAME} (${maskAccount(process.env.DANA_NUMBER)})` : "belum dikonfigurasi — isi DANA_NUMBER dan DANA_ACCOUNT_NAME di Vercel Environment Variables."}</p>
+        <p><strong>Catatan:</strong> pembayaran hanya via DANA (transfer manual, bukan QRIS) supaya dana langsung masuk tanpa ditahan settlement.</p>
         <p><strong>Owner:</strong> akun ini (satu-satunya akun owner; dicek server-side).</p>
         <p style={{ fontSize: 13, color: "#987f87" }}>Nilai rahasia tidak pernah ditampilkan di UI ini — hanya status konfigurasi.</p>
       </section>

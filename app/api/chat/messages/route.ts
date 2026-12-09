@@ -7,7 +7,7 @@
 //      recipient_guest_id) — hanya dari server (service-role).
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
-import { getAuthUser, getOwnerUser } from "@/lib/auth-server";
+import { getAuthUser, isOwnerEmail } from "@/lib/auth-server";
 import { notifyOwner } from "@/lib/owner-notify";
 import { z } from "zod";
 
@@ -26,12 +26,13 @@ export async function GET(req: Request) {
     const { data: conv, error: convErr } = await db.from("conversations").select("id,buyer_id,guest_id,buyer_name,order_code").eq("id", convId).single();
     if (convErr || !conv) return NextResponse.json({ error: "Percakapan tidak ditemukan." }, { status: 404 });
     const user = await getAuthUser(req);
-    const isOwner = (await getOwnerUser(req)) !== null;
+    // Validasi token SEKALI saja (lihat catatan di conversations/route.ts).
+    const isOwner = user !== null && isOwnerEmail(user.email);
     // Chat dikunci: hanya owner atau pembeli pemilik percakapan yang login.
     const allowed =
       isOwner ||
       (user && conv.buyer_id && conv.buyer_id === user.id);
-    if (!allowed) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
+    if (!allowed) return NextResponse.json({ error: "Tidak diizinkan — chat ini hanya bisa dibuka owner atau pembeli pemilik percakapan. Coba logout lalu login lagi." }, { status: 403 });
     const { data, error } = await db.from("chat_messages").select("id,conversation_id,sender_role,sender_id,body,image_url,created_at").eq("conversation_id", convId).order("created_at", { ascending: true }).limit(200);
     if (error) throw error;
     return NextResponse.json({ conversation: conv, messages: data ?? [] });
@@ -51,12 +52,13 @@ export async function POST(req: Request) {
     const { data: conv, error: convErr } = await db.from("conversations").select("id,buyer_id,guest_id,buyer_name,order_code").eq("id", parsed.data.conversation_id).single();
     if (convErr || !conv) return NextResponse.json({ error: "Percakapan tidak ditemukan." }, { status: 404 });
     const user = await getAuthUser(req);
-    const isOwner = (await getOwnerUser(req)) !== null;
+    // Validasi token SEKALI saja (lihat catatan di conversations/route.ts).
+    const isOwner = user !== null && isOwnerEmail(user.email);
     // Chat dikunci: hanya owner atau pembeli pemilik percakapan yang login.
     const allowed =
       isOwner ||
       (user && conv.buyer_id && conv.buyer_id === user.id);
-    if (!allowed) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
+    if (!allowed) return NextResponse.json({ error: "Tidak diizinkan — chat ini hanya bisa dibalas owner atau pembeli pemilik percakapan. Coba logout lalu login lagi." }, { status: 403 });
     const sender_role = isOwner ? "owner" : "buyer";
     const { data: msg, error } = await db.from("chat_messages").insert({
       conversation_id: conv.id,

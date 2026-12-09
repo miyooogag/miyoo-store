@@ -14,7 +14,7 @@ const jsonSchema = z.object({
   customer_name: z.string().min(2),
   customer_email: z.string().email(),
   whatsapp: z.string().optional(),
-  payment_method: z.enum(["bank_transfer", "qris"]),
+  payment_method: z.enum(["dana"]),
   guest_id: z.string().max(100).optional(),
 });
 // Jalur lama (form-data satu produk) dipertahankan untuk kompatibilitas.
@@ -23,7 +23,7 @@ const formSchema = z.object({
   customer_name: z.string().min(2),
   customer_email: z.string().email(),
   whatsapp: z.string().optional(),
-  payment_method: z.enum(["bank_transfer", "qris"]),
+  payment_method: z.enum(["dana"]),
   qty: z.coerce.number().int().min(1).optional().default(1),
   user_id: z.string().uuid().optional(),
   guest_id: z.string().max(100).optional(),
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
     let customer_name: string;
     let customer_email: string;
     let whatsapp: string | undefined;
-    let payment_method: "bank_transfer" | "qris";
+    let payment_method: "dana";
     let guest_id: string | undefined;
     let claimedUserId: string | undefined;
 
