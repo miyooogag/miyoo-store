@@ -42,7 +42,7 @@ export default async function OwnerPage() {
         <div>
           <span className="pill">PRIVATE OWNER AREA</span>
           <h1 style={{ margin: "8px 0 4px" }}>Dashboard MIYOO ♡</h1>
-          <p style={{ margin: 0 }}>Halo, {user.email}</p>
+          <p style={{ margin: 0 }}>Halo, Owner ♡</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <Link href="/" className="btn secondary">Lihat toko</Link>
@@ -82,7 +82,7 @@ export default async function OwnerPage() {
         <h2 style={{ marginTop: 0 }}>⚙️ Pengaturan toko</h2>
         <p><strong>Bank transfer:</strong> {bankConfigured ? `dikonfigurasi — ${process.env.BANK_NAME} a.n. ${process.env.BANK_ACCOUNT_HOLDER} (${maskAccount(process.env.BANK_ACCOUNT_NUMBER)})` : "belum dikonfigurasi — isi BANK_NAME, BANK_ACCOUNT_NUMBER, BANK_ACCOUNT_HOLDER di Vercel Environment Variables."}</p>
         <p><strong>QRIS:</strong> belum dikonfigurasi — gateway pembayaran (mis. Midtrans/Xendit) belum dipasang. Jangan tampilkan QR palsu; pembeli diarahkan hubungi owner lewat chat.</p>
-        <p><strong>Owner:</strong> {user.email} (satu-satunya akun owner; dicek server-side).</p>
+        <p><strong>Owner:</strong> akun ini (satu-satunya akun owner; dicek server-side).</p>
         <p style={{ fontSize: 13, color: "#987f87" }}>Nilai rahasia tidak pernah ditampilkan di UI ini — hanya status konfigurasi.</p>
       </section>
     </main>
