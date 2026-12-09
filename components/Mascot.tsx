@@ -1,13 +1,17 @@
-// Maskot MIYOO STORE — cewek VTuber putih/pink (ganti maskot lama).
-// Animasi ala Live2D (natural, bukan kaku):
-// idle: napas pelan + kedip acak (kadang double-blink) + mata ngelirik kanan-kiri.
-// Tap: satu suara acak + animasi yang cocok dengan suaranya.
+// Maskot MIYOO STORE — cewek VTuber putih/pink, BERLAPIS ala Live2D asli.
+// Bukan satu gambar datar: badan (base, lengan terhapus) + lengan kiri/kanan
+// sebagai layer sendiri (part 52) + kelopak & pupil sebagai overlay.
+// Posisi mata diukur langsung dari gambar (iris kiri (151,148),
+// kanan (230,148); mata kiri x133-172, kanan x211-250, y138-158) —
+// jadi kedip sinkron dan pupil tepat di atas iris terlukis.
+// Idle: napas pelan + kedip acak (kadang double-blink) + mata ngelirik kanan-kiri.
+// Tap: satu suara acak + animasi yang cocok dengan suaranya (lengan ikut gerak).
 // Tap terus (5x dalam 3,5 dtk): maskot jatuh, lalu bangun lagi.
 // Tambah keranjang / checkout sukses: lompat senang + burst hati.
 // Menghormati prefers-reduced-motion (semua animasi visual mati).
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MASCOT_CUTOUT } from "@/lib/site";
+import { MASCOT_ARM_LEFT, MASCOT_ARM_RIGHT, MASCOT_BASE } from "@/lib/site";
 import { MASCOT_CELEBRATE_EVENT, MASCOT_CELEBRATE_FLAG } from "@/lib/cart";
 
 type Heart = { id: number; left: number; size: number; delay: number; drift: number };
@@ -290,16 +294,24 @@ export default function Mascot() {
       }}
     >
       <div className={moodClass}>
-        <img
-          src={MASCOT_CUTOUT}
-          alt="Maskot MIYOO STORE — gadis VTuber putih pink"
-          className="pixel-hero-mascot"
-          draggable={false}
-        />
-        <span aria-hidden className="mascot-pupil mascot-pupil-left" />
-        <span aria-hidden className="mascot-pupil mascot-pupil-right" />
-        <span aria-hidden className="mascot-eyelid mascot-eyelid-left" />
-        <span aria-hidden className="mascot-eyelid mascot-eyelid-right" />
+        <div className="mascot-stage">
+          <img
+            src={MASCOT_BASE}
+            alt="Maskot MIYOO STORE — gadis VTuber putih pink"
+            className="mascot-base"
+            draggable={false}
+          />
+          <div className="mascot-arm mascot-arm-left" aria-hidden>
+            <img src={MASCOT_ARM_LEFT} alt="" draggable={false} />
+          </div>
+          <div className="mascot-arm mascot-arm-right" aria-hidden>
+            <img src={MASCOT_ARM_RIGHT} alt="" draggable={false} />
+          </div>
+          <span aria-hidden className="mascot-eyelid mascot-eyelid-left" />
+          <span aria-hidden className="mascot-eyelid mascot-eyelid-right" />
+          <span aria-hidden className="mascot-pupil mascot-pupil-left" />
+          <span aria-hidden className="mascot-pupil mascot-pupil-right" />
+        </div>
       </div>
       {hearts.map((h) => (
         <span
