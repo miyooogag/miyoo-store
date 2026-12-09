@@ -1,10 +1,14 @@
 // Upload foto chat ke bucket publik chat-images (anon-upload/public-read).
-// Dipakai pembeli (login/tamu) dan owner. Validasi: gambar, maks 5 MB.
+// Dipakai pembeli yang sudah login dan owner. Validasi: gambar, maks 5 MB.
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
+import { getAuthUser } from "@/lib/auth-server";
 
 export async function POST(req: Request) {
   try {
+    // Chat dikunci: hanya pengguna yang sudah login boleh mengunggah foto chat.
+    const user = await getAuthUser(req);
+    if (!user) return NextResponse.json({ error: "Login dulu untuk mengirim foto." }, { status: 401 });
     const form = await req.formData();
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) return NextResponse.json({ error: "File gambar wajib diisi." }, { status: 400 });

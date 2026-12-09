@@ -8,7 +8,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import ChatRoom from "@/components/ChatRoom";
 import { authedFetch } from "@/lib/auth-fetch";
-import { getGuestId } from "@/lib/guest";
+import { supabaseBrowser } from "@/lib/supabase-browser";
 import type { Conversation } from "@/components/ChatRoom";
 
 function ChatPageInner() {
@@ -19,12 +19,19 @@ function ChatPageInner() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     async function load() {
       setError("");
       try {
-        const res = await authedFetch(`/api/chat/conversations?guest_id=${encodeURIComponent(getGuestId())}`);
+        // Chat dikunci: hanya pembeli yang sudah daftar/login.
+        const { data } = await supabaseBrowser.auth.getUser();
+        if (!data.user) {
+          setLocked(true);
+          return;
+        }
+        const res = await authedFetch(`/api/chat/conversations`);
         const data = await res.json().catch(() => null);
         if (res.ok && Array.isArray(data?.conversations)) {
           setConvs(data.conversations);
@@ -60,6 +67,16 @@ function ChatPageInner() {
           ) : null}
           {loading ? (
             <p>Memuat chat…</p>
+          ) : locked ? (
+            <div className="card" style={{ textAlign: "center", padding: 28 }}>
+              <div style={{ fontSize: 42 }}>🔒</div>
+              <h2 style={{ margin: "8px 0" }}>Chat dikunci</h2>
+              <p style={{ color: "#8a6a72" }}>Chat dengan owner hanya untuk pembeli yang sudah daftar atau login. Daftar dulu ya, gratis.</p>
+              <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 12 }}>
+                <Link href="/login" className="btn">Masuk</Link>
+                <Link href="/login?mode=daftar" className="btn secondary">Daftar</Link>
+              </div>
+            </div>
           ) : error ? (
             <div className="card">
               <p>{error}</p>

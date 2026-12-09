@@ -26,11 +26,10 @@ export async function GET(req: Request) {
     if (convErr || !conv) return NextResponse.json({ error: "Percakapan tidak ditemukan." }, { status: 404 });
     const user = await getAuthUser(req);
     const isOwner = (await getOwnerUser(req)) !== null;
-    const guestId = new URL(req.url).searchParams.get("guest_id") ?? undefined;
+    // Chat dikunci: hanya owner atau pembeli pemilik percakapan yang login.
     const allowed =
       isOwner ||
-      (user && conv.buyer_id && conv.buyer_id === user.id) ||
-      (guestId && conv.guest_id && conv.guest_id === guestId);
+      (user && conv.buyer_id && conv.buyer_id === user.id);
     if (!allowed) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
     const { data, error } = await db.from("chat_messages").select("id,conversation_id,sender_role,sender_id,body,image_url,created_at").eq("conversation_id", convId).order("created_at", { ascending: true }).limit(200);
     if (error) throw error;
@@ -52,14 +51,10 @@ export async function POST(req: Request) {
     if (convErr || !conv) return NextResponse.json({ error: "Percakapan tidak ditemukan." }, { status: 404 });
     const user = await getAuthUser(req);
     const isOwner = (await getOwnerUser(req)) !== null;
-    const guestId = parsed.data.guest_id;
+    // Chat dikunci: hanya owner atau pembeli pemilik percakapan yang login.
     const allowed =
       isOwner ||
-      (user && conv.buyer_id && conv.buyer_id === user.id) ||
-      (guestId && conv.guest_id && conv.guest_id === guestId) ||
-      // Percakapan tamu yang baru dibuat tanpa guest_id tersimpan: izinkan
-      // bila tidak ada pemilik sama sekali (ruang umum dari produk).
-      (!conv.buyer_id && !conv.guest_id);
+      (user && conv.buyer_id && conv.buyer_id === user.id);
     if (!allowed) return NextResponse.json({ error: "Tidak diizinkan." }, { status: 403 });
     const sender_role = isOwner ? "owner" : "buyer";
     const { data: msg, error } = await db.from("chat_messages").insert({

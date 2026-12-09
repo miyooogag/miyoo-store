@@ -21,6 +21,8 @@ export async function GET(req: Request) {
     const db = adminSupabase();
     const user = await getAuthUser(req);
     const isOwner = (await getOwnerUser(req)) !== null;
+    // Chat dikunci: bukan owner dan belum login -> tidak ada percakapan.
+    if (!isOwner && !user) return NextResponse.json({ conversations: [] });
     const url = new URL(req.url);
     const guestId = url.searchParams.get("guest_id") ?? undefined;
     let query = db.from("conversations").select("id,buyer_id,guest_id,buyer_name,order_code,created_at,updated_at").order("updated_at", { ascending: false }).limit(100);
@@ -53,6 +55,8 @@ export async function POST(req: Request) {
     const parsed = createSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
     const user = await getAuthUser(req);
+    // Chat dikunci: hanya pembeli yang sudah login boleh membuat percakapan.
+    if (!user) return NextResponse.json({ error: "Chat hanya untuk pembeli yang sudah login." }, { status: 401 });
     const db = adminSupabase();
     const buyerName = parsed.data.buyer_name ?? user?.email?.split("@")[0] ?? "Pembeli";
     // Cari percakapan yang sudah ada untuk konteks yang sama (hindari duplikat).
