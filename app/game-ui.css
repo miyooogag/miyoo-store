@@ -32,37 +32,61 @@ body { padding-bottom: 92px; }
 .pixel-hero { position:relative; border-radius:24px; overflow:hidden; border:3px solid #DE4A5B; box-shadow:0 18px 40px rgba(59,35,32,.25); }
 .pixel-hero-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .pixel-hero-overlay { position:absolute; inset:0; background:linear-gradient(180deg,rgba(59,35,32,.55) 0%,rgba(59,35,32,.25) 45%,rgba(59,35,32,.62) 100%); }
-.pixel-hero-content { position:relative; display:grid; grid-template-columns:1fr 300px; gap:16px; align-items:end; padding:32px 28px 20px; }
+.pixel-hero-content { position:relative; display:grid; grid-template-columns:1fr 150px; gap:16px; align-items:end; padding:32px 28px 20px; }
 .pixel-hero-text { color:#fff; }
 .pixel-kicker { font-family:"Press Start 2P",monospace; font-size:11px; letter-spacing:.08em; color:#F39C3D; background:rgba(59,35,32,.72); padding:8px 12px; border-radius:8px; display:inline-block; }
 .pixel-hero-text h1 { font-size:clamp(28px,4.4vw,46px); line-height:1.12; margin:16px 0 10px; text-shadow:0 3px 0 rgba(59,35,32,.55); }
 .pixel-hero-text p { margin:0 0 16px; color:#FDF3E1; text-shadow:0 1px 2px rgba(59,35,32,.7); }
 .pixel-hero-hello { font-size:13px; background:rgba(59,35,32,.6); border-radius:10px; padding:8px 12px; display:inline-block; margin-top:16px !important; }
 .pixel-hero-hello a { color:#F39C3D; font-weight:800; text-decoration:underline; }
-/* ---------- Maskot — animasi ala Live2D ---------- */
+/* ---------- Maskot — animasi ala Live2D (cewek VTuber putih/pink) ---------- */
 /* Idle: napas pelan (scale ~1-2%) + goyang kepala halus di gambar,
    kedip natural via overlay kelopak warna kulit di posisi mata
-   (mata kiri ~46,6% / mata kanan ~58% dari lebar gambar).
-   Tap: lompat kecil + hati melayang. Rayakan: lompat senang + burst hati.
-   Wrapper yang bergerak (hop/rayakan), gambar yang bernapas —
-   supaya transform keduanya tidak saling menimpa. */
-.pixel-hero-mascot-wrap { position:relative; width:100%; max-width:300px; justify-self:end; cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none; }
+   (mata kiri ~39,4%/13,1% — mata kanan ~58,5%/13,3% dari gambar,
+   diukur langsung dari mascot-vtuber.png 383x979),
+   ngelirik kanan-kiri via overlay pupil + miring kepala halus.
+   Tap: satu suara acak + animasi sesuai suara (lambai/kaget/kesal/sedih),
+   lompat kecil + hati melayang. Tap terus: jatuh lalu bangun.
+   Rayakan: lompat senang + burst hati.
+   Wrapper yang bergerak (hop/rayakan/jatuh), layer mood yang berekspresi,
+   gambar yang bernapas — supaya transform ketiganya tidak saling menimpa. */
+.pixel-hero-mascot-wrap { position:relative; width:100%; max-width:150px; justify-self:end; cursor:pointer; -webkit-tap-highlight-color:transparent; outline:none; }
 .pixel-hero-mascot-wrap:focus-visible { outline:3px solid #F39C3D; outline-offset:4px; border-radius:12px; }
 .pixel-hero-mascot { width:100%; height:auto; filter:drop-shadow(0 12px 18px rgba(0,0,0,.45)); animation:miyoo-breathe 4.2s ease-in-out infinite; }
 @keyframes miyoo-breathe { 0%,100% { transform:scale(1,1) rotate(-.3deg); } 50% { transform:scale(1.012,1.022) rotate(.4deg); } }
-.mascot-eyelid { position:absolute; z-index:2; background:#FDF6EB; border-radius:50%; transform:scaleY(0); transform-origin:top center; transition:transform .09s ease-in; pointer-events:none; }
-.mascot-eyelid-left { left:42.6%; top:18.8%; width:8%; height:5.6%; }
-.mascot-eyelid-right { left:54%; top:18.2%; width:8%; height:5.6%; }
+.mascot-mood { position:relative; transform:rotate(calc(var(--glance, 0) * .8deg)); transition:transform .45s ease; }
+.mascot-eyelid { position:absolute; z-index:3; background:#F7EDEA; border-radius:50%; transform:scaleY(0); transform-origin:top center; transition:transform .09s ease-in; pointer-events:none; }
+.mascot-eyelid-left { left:34.9%; top:11%; width:9%; height:3.6%; }
+.mascot-eyelid-right { left:54%; top:11.2%; width:9%; height:3.6%; }
 .mascot-blinking .mascot-eyelid { transform:scaleY(1); }
+/* Pupil overlay di atas mata terlukis — bergeser saat ngelirik. */
+.mascot-pupil { position:absolute; z-index:2; width:3.7%; height:1.3%; background:#4A3F42; border-radius:50%; pointer-events:none; transition:left .35s ease, transform .2s ease; }
+.mascot-pupil-left { left:calc(37.55% + var(--glance, 0) * 1.5%); top:12.45%; }
+.mascot-pupil-right { left:calc(56.65% + var(--glance, 0) * 1.5%); top:12.65%; }
+.mascot-eyes-wide .mascot-pupil { transform:scale(1.4); }
 .mascot-hop { animation:mascot-hop .55s ease; }
 @keyframes mascot-hop { 0%,100% { transform:translateY(0) rotate(0deg); } 35% { transform:translateY(-16px) rotate(-2deg); } 60% { transform:translateY(0) rotate(1.5deg); } 80% { transform:translateY(-6px) rotate(-1deg); } }
 .mascot-celebrate { animation:mascot-celebrate .8s ease; }
 @keyframes mascot-celebrate { 0%,100% { transform:translateY(0) rotate(0deg); } 25% { transform:translateY(-22px) rotate(-2deg); } 50% { transform:translateY(0) rotate(0deg); } 70% { transform:translateY(-12px) rotate(2deg); } }
+/* Ekspresi sesuai suara saat di-tap (di layer mood, bukan di wrapper). */
+.mascot-mood-wave { animation:mascot-wave .95s ease; }
+@keyframes mascot-wave { 0%,100% { transform:rotate(0deg) translateY(0); } 25% { transform:rotate(-4deg) translateY(-8px); } 50% { transform:rotate(3deg) translateY(-4px); } 75% { transform:rotate(-2deg) translateY(-6px); } }
+.mascot-mood-surprised { animation:mascot-surprised .75s ease; }
+@keyframes mascot-surprised { 0%,100% { transform:scale(1) translateY(0); } 30% { transform:scale(1.05) translateY(-6px); } 60% { transform:scale(1.02) translateY(-2px); } }
+.mascot-mood-annoyed { animation:mascot-annoyed .8s ease; }
+@keyframes mascot-annoyed { 0%,100% { transform:rotate(0deg); } 20% { transform:rotate(-3deg); } 40% { transform:rotate(3deg); } 60% { transform:rotate(-3deg); } 80% { transform:rotate(2deg); } }
+.mascot-mood-sad { animation:mascot-sad 1.15s ease; }
+@keyframes mascot-sad { 0%,100% { transform:rotate(0deg) translateY(0); } 40% { transform:rotate(2.5deg) translateY(8px); } 70% { transform:rotate(2deg) translateY(6px); } }
+/* Jatuh kalau ditekan terus: rebah ke kiri, diam, lalu bangun lagi. */
+.mascot-fallen { animation:mascot-fall 2.3s ease; transform-origin:bottom center; }
+@keyframes mascot-fall { 0% { transform:translateY(0) rotate(0deg); } 22% { transform:translateY(16px) rotate(-72deg); } 45% { transform:translateY(18px) rotate(-72deg); } 72% { transform:translateY(18px) rotate(-72deg); } 100% { transform:translateY(0) rotate(0deg); } }
+/* Tombol bisu suara maskot. */
+.mascot-mute { position:absolute; z-index:5; top:0; right:0; width:30px; height:30px; border-radius:50%; border:2px solid #fff; background:rgba(59,35,32,.78); color:#fff; font-size:14px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
 .mascot-heart { position:absolute; z-index:3; top:6%; color:#DE4A5B; font-weight:900; line-height:1; pointer-events:none; animation:mascot-heart-float 1.15s ease-out forwards; text-shadow:0 2px 6px rgba(0,0,0,.3); }
 @keyframes mascot-heart-float { 0% { transform:translate(0,0) scale(.7) rotate(0deg); opacity:0; } 15% { opacity:1; } 100% { transform:translate(var(--drift,0px),-90px) scale(1.15) rotate(12deg); opacity:0; } }
 @keyframes miyoo-float { 0%,100% { transform:translateY(0) rotate(-.4deg); } 50% { transform:translateY(-10px) rotate(.6deg); } } /* dipakai .loading-character */
-@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } .pixel-hero-mascot-wrap { max-width:210px; justify-self:center; } }
-@media (prefers-reduced-motion: reduce) { .pixel-hero-mascot { animation:none; } .mascot-hop, .mascot-celebrate, .mascot-heart { animation:none; } }
+@media (max-width: 760px) { .pixel-hero-content { grid-template-columns:1fr; padding:22px 18px 14px; } .pixel-hero-mascot-wrap { max-width:110px; justify-self:center; } }
+@media (prefers-reduced-motion: reduce) { .pixel-hero-mascot { animation:none; } .mascot-hop, .mascot-celebrate, .mascot-heart, .mascot-fallen, .mascot-mood-wave, .mascot-mood-surprised, .mascot-mood-annoyed, .mascot-mood-sad { animation:none; } .mascot-mood { transform:none; } }
 .pixel-banner { position:relative; background:rgba(59,35,32,.82); color:#FDF3E1; padding:14px 20px; display:flex; align-items:center; gap:16px; }
 .pixel-banner-slide { flex:1; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; animation:banner-in .4s ease; }
 @keyframes banner-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
@@ -112,7 +136,7 @@ body { padding-bottom: 92px; }
 .loading-bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.55); }
 .loading-screen > *:not(.loading-bg) { position:relative; }
 .loading-logo { font-size:clamp(2rem,8vw,3.2rem); font-weight:900; letter-spacing:.05em; color:#fff; text-shadow:0 3px 0 #DE4A5B,0 6px 18px rgba(0,0,0,.5); }
-.loading-character { width:min(300px,70vw); height:auto; animation:miyoo-float 3.5s ease-in-out infinite; filter:drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
+.loading-character { height:min(300px,55vh); width:auto; animation:miyoo-float 3.5s ease-in-out infinite; filter:drop-shadow(0 14px 22px rgba(0,0,0,.45)); }
 .loading-bar { width:min(320px,80vw); height:14px; border-radius:9999px; background:#FFF9EE; border:2px solid #DE4A5B; overflow:hidden; }
 .loading-bar > span { display:block; height:100%; border-radius:9999px; background:linear-gradient(90deg,#DE4A5B,#F39C3D,#3E9B5F); animation:loading-fill .9s ease forwards; }
 @keyframes loading-fill { from { width:8%; } to { width:100%; } }
@@ -121,7 +145,7 @@ body { padding-bottom: 92px; }
 /* ---------- Chat ---------- */
 .chat-room { background:#FFF9EE; border:2px solid #DE4A5B; border-radius:20px; overflow:hidden; }
 .chat-room-head { display:flex; gap:12px; align-items:center; padding:14px 16px; border-bottom:2px solid #F2D7DD; background:#FAE9EC; }
-.chat-mascot { width:56px; height:auto; }
+.chat-mascot { height:64px; width:auto; }
 .chat-messages { display:flex; flex-direction:column; gap:10px; padding:16px; min-height:280px; max-height:60vh; overflow-y:auto; }
 .chat-bubble { max-width:82%; border-radius:16px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; }
 .chat-bubble.buyer { align-self:flex-end; background:#DE4A5B; color:#fff; border-bottom-right-radius:4px; }
