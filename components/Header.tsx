@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import NotificationBell from "@/components/NotificationBell";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { cartCount, CART_EVENT } from "@/lib/cart";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useEffect } from "react";
@@ -43,7 +44,7 @@ function HeaderInner() {
         <Link href="/" className="site-logo">
           <span className="site-logo-mark" aria-hidden>🐰</span>
           <span>
-            <span className="site-logo-name">MIYOO STORE</span>
+            <span className="site-logo-name">MIYOO STORE<VerifiedBadge size={15} /></span>
             <span className="site-logo-sub">Digital little shop</span>
           </span>
         </Link>

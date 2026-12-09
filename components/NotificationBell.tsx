@@ -20,13 +20,20 @@ export type Notif = {
   id: string;
   recipient_user_id: string | null;
   recipient_guest_id: string | null;
-  type: "product" | "chat";
+  type: "product" | "chat" | "order" | "proof";
   title: string;
   body: string;
   link: string | null;
   is_read: boolean;
   created_at: string;
 };
+
+function notifIcon(type: Notif["type"]): string {
+  if (type === "product") return "🛍️ ";
+  if (type === "order") return "🧾 ";
+  if (type === "proof") return "💳 ";
+  return "💬 ";
+}
 
 const READ_KEY = "miyoo-read-broadcast";
 
@@ -129,20 +136,20 @@ export default function NotificationBell() {
             <button type="button" className="btn secondary" style={{ padding: "6px 12px" }} onClick={() => setOpen(false)}>Tutup</button>
           </div>
           {items.length === 0 ? (
-            <p style={{ padding: "14px", margin: 0, fontSize: 13, color: "#8a6a72" }}>Belum ada notifikasi. Produk baru & balasan owner akan muncul di sini.</p>
+            <p style={{ padding: "14px", margin: 0, fontSize: 13, color: "#8a6a72" }}>Belum ada notifikasi. Pesanan & chat baru akan muncul di sini.</p>
           ) : (
             <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 320, overflowY: "auto" }}>
               {items.map((n) => (
                 <li key={n.id} style={{ borderBottom: "1px solid #FBE9EC", padding: "10px 12px" }}>
                   {n.link ? (
                     <Link href={n.link} onClick={() => setOpen(false)} style={{ display: "block" }}>
-                      <strong style={{ fontSize: 13 }}>{n.type === "product" ? "🛍️ " : "💬 "}{n.title}</strong>
+                      <strong style={{ fontSize: 13 }}>{notifIcon(n.type)}{n.title}</strong>
                       <span style={{ display: "block", fontSize: 12, color: "#8a6a72", marginTop: 2 }}>{n.body}</span>
                       <span style={{ display: "block", fontSize: 11, color: "#b08a92", marginTop: 2 }}>{new Date(n.created_at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                     </Link>
                   ) : (
                     <>
-                      <strong style={{ fontSize: 13 }}>{n.type === "product" ? "🛍️ " : "💬 "}{n.title}</strong>
+                      <strong style={{ fontSize: 13 }}>{notifIcon(n.type)}{n.title}</strong>
                       <span style={{ display: "block", fontSize: 12, color: "#8a6a72", marginTop: 2 }}>{n.body}</span>
                     </>
                   )}

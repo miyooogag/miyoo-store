@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
+import { notifyOwner } from "@/lib/owner-notify";
 import { z } from "zod";
 
 const itemSchema = z.object({ product_id: z.string().uuid(), qty: z.coerce.number().int().min(1).max(99).default(1) });
@@ -102,6 +103,14 @@ export async function POST(req: Request) {
     );
     if (itemError) throw itemError;
     await db.from("payments").insert({ order_id: order.id, provider: payment_method, status: "pending", amount: total });
+
+    // Beri tahu owner (lonceng dashboard): ada pesanan baru.
+    await notifyOwner({
+      type: "order",
+      title: "Pesanan baru",
+      body: `${order.order_code} · Rp${total.toLocaleString("id-ID")} · ${customer_name}`,
+      link: "/owner",
+    });
 
     const wantsJson = (req.headers.get("accept") || "").includes("application/json") || contentType.includes("application/json");
     if (wantsJson) return NextResponse.json({ code: order.order_code }, { status: 201 });

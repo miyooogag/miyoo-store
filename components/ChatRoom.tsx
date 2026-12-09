@@ -9,10 +9,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authedFetch } from "@/lib/auth-fetch";
 import { getGuestId } from "@/lib/guest";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { MASCOT_CUTOUT } from "@/lib/site";
 
 export type ChatMessage = { id: string; conversation_id: string; sender_role: "buyer" | "owner"; body: string | null; image_url: string | null; created_at: string };
-export type Conversation = { id: string; buyer_id: string | null; guest_id: string | null; buyer_name: string | null; order_code: string | null; created_at: string; updated_at: string };
+export type Conversation = { id: string; buyer_id: string | null; guest_id: string | null; buyer_name: string | null; buyer_avatar?: string | null; order_code: string | null; created_at: string; updated_at: string };
 
 export default function ChatRoom({ conversationId, orderCode, productSlug }: { conversationId: string | null; orderCode?: string; productSlug?: string }) {
   const [conv, setConv] = useState<Conversation | null>(null);
@@ -37,6 +38,28 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
     } catch {}
   }, []);
 
+  // Buat percakapan hanya saat pembeli benar-benar mengirim pesan pertama
+  // (sebelumnya: dibuat otomatis tiap kali halaman /chat dibuka, sehingga
+  // inbox owner penuh percakapan kosong tanpa pesan).
+  const ensureConv = useCallback(async (): Promise<string | null> => {
+    if (convIdRef.current) return convIdRef.current;
+    const guestId = getGuestId();
+    const { data } = await supabaseBrowser.auth.getUser();
+    const name = (data.user?.user_metadata?.display_name as string) || data.user?.email?.split("@")[0] || "";
+    const res = await authedFetch("/api/chat/conversations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ buyer_name: name || undefined, order_code: orderCode, product_slug: productSlug, guest_id: guestId }),
+    });
+    const d = await res.json().catch(() => null);
+    if (res.ok && d?.id) {
+      convIdRef.current = d.id;
+      window.history.replaceState(null, "", `/chat/${d.id}`);
+      return d.id as string;
+    }
+    return null;
+  }, [orderCode, productSlug]);
+
   // Buat/ambil percakapan bila belum ada id-nya.
   useEffect(() => {
     let cancelled = false;
@@ -46,25 +69,18 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
         await load(conversationId);
         return;
       }
-      const guestId = getGuestId();
       const { data } = await supabaseBrowser.auth.getUser();
       const name = (data.user?.user_metadata?.display_name as string) || data.user?.email?.split("@")[0] || "";
       if (!cancelled) setUserName(name);
-      const res = await authedFetch("/api/chat/conversations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ buyer_name: name || undefined, order_code: orderCode, product_slug: productSlug, guest_id: guestId }),
-      });
-      const d = await res.json().catch(() => null);
-      if (!cancelled && res.ok && d?.id) {
-        convIdRef.current = d.id;
-        await load(d.id);
-        window.history.replaceState(null, "", `/chat/${d.id}`);
-      }
+      // Chat polos (tanpa pesanan/produk): jangan buat percakapan dulu —
+      // baru dibuat saat pesan pertama dikirim (ensureConv).
+      if (!orderCode && !productSlug) return;
+      const id = await ensureConv();
+      if (!cancelled && id) await load(id);
     }
     void ensure();
     return () => { cancelled = true; };
-  }, [conversationId, orderCode, productSlug, load]);
+  }, [conversationId, orderCode, productSlug, load, ensureConv]);
 
   // Polling 10 detik + realtime best-effort.
   useEffect(() => {
@@ -89,11 +105,11 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
   }, [messages.length]);
 
   async function sendImage(file: File) {
-    const id = convIdRef.current;
-    if (!id) return;
     setUploading(true);
     setError("");
     try {
+      const id = await ensureConv();
+      if (!id) throw new Error("Gagal membuka percakapan.");
       const form = new FormData();
       form.append("file", file);
       const up = await fetch("/api/chat/upload", { method: "POST", body: form });
@@ -115,12 +131,13 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
 
   async function sendText(e: React.FormEvent) {
     e.preventDefault();
-    const id = convIdRef.current;
     const body = text.trim();
-    if (!id || !body || sending) return;
+    if (!body || sending) return;
     setSending(true);
     setError("");
     try {
+      const id = await ensureConv();
+      if (!id) throw new Error("Gagal membuka percakapan.");
       const res = await authedFetch("/api/chat/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -141,7 +158,7 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
       <div className="chat-room-head">
         <img src={MASCOT_CUTOUT} alt="" aria-hidden className="chat-mascot" />
         <div>
-          <strong>Chat dengan Owner</strong>
+          <strong>Chat dengan Owner<VerifiedBadge size={15} /></strong>
           <p style={{ margin: 0, fontSize: 12, color: "#8a6a72" }}>
             {conv?.order_code ? `Pesanan ${conv.order_code} · ` : ""}Balasan owner masuk di sini &amp; di notifikasi 🔔
           </p>
@@ -155,7 +172,7 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
         ) : (
           messages.map((m) => (
             <div key={m.id} className={`chat-bubble ${m.sender_role === "owner" ? "owner" : "buyer"}`}>
-              <span className="chat-sender">{m.sender_role === "owner" ? "Owner MIYOO" : "Kamu"}</span>
+              <span className="chat-sender">{m.sender_role === "owner" ? <>Owner MIYOO<VerifiedBadge size={13} /></> : "Kamu"}</span>
               {m.image_url ? (
                 <a href={m.image_url} target="_blank" rel="noreferrer">
                   <img src={m.image_url} alt="Foto yang dikirim di chat" className="chat-photo" />

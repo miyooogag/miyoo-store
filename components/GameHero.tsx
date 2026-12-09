@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { MASCOT_CUTOUT, STORE_BG } from "@/lib/site";
 
 const BANNERS = [
@@ -38,7 +39,7 @@ export default function GameHero() {
         <div className="pixel-hero-overlay" aria-hidden />
         <div className="pixel-hero-content">
           <div className="pixel-hero-text">
-            <span className="pixel-kicker">TOKO DIGITAL KECIL &amp; HANGAT</span>
+            <span className="pixel-kicker">TOKO DIGITAL KECIL &amp; HANGAT<VerifiedBadge size={14} /></span>
             <h1>Temukan hal kecil yang bikin harimu lebih seru.</h1>
             <p>Produk digital pilihan owner, dibayar manual dan dikirim langsung setelah terverifikasi. Tanpa ribet, tanpa antre.</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

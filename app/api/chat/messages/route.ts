@@ -8,6 +8,7 @@
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser, getOwnerUser } from "@/lib/auth-server";
+import { notifyOwner } from "@/lib/owner-notify";
 import { z } from "zod";
 
 const sendSchema = z.object({
@@ -75,6 +76,15 @@ export async function POST(req: Request) {
         title: "Balasan dari owner",
         body: body ? body.slice(0, 120) : "Owner mengirim foto.",
         link: `/chat/${conv.id}`,
+      });
+    }
+    // Pembeli mengirim -> notifikasi tertarget untuk owner (lonceng dashboard).
+    if (!isOwner) {
+      await notifyOwner({
+        type: "chat",
+        title: "Chat baru dari pembeli",
+        body: `${conv.buyer_name ?? "Pembeli"}: ${body ? body.slice(0, 100) : "mengirim foto"}`,
+        link: "/owner",
       });
     }
     return NextResponse.json({ message: msg }, { status: 201 });

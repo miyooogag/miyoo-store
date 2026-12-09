@@ -70,7 +70,7 @@ export default function OwnerOrders() {
   useEffect(() => { void load(); }, []);
 
   return (
-    <section style={{ marginTop: 32 }}>
+    <section id="owner-pesanan" style={{ marginTop: 32 }}>
       <CompletionCelebration trigger={celebrateKey} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div><h2 style={{ margin: "0 0 4px" }}>Pesanan</h2><p style={{ margin: 0 }}>Daftar semua pesanan dari toko, diurutkan dari yang terbaru.</p></div>

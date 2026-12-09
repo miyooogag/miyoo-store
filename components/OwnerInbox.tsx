@@ -80,18 +80,30 @@ export default function OwnerInbox() {
   }
 
   const active = convs.find((c) => c.id === selected);
+  // Sembunyikan percakapan kosong (tanpa pesan & tanpa pesanan) — dulu
+  // halaman /chat membuat percakapan baru tiap kali dibuka, sehingga inbox
+  // penuh dengan entri "Belum ada pesan". Percakapan berisi pesanan tetap
+  // ditampilkan walau pesannya belum ada.
+  const visibleConvs = convs.filter((c) => c.last_message || c.order_code);
   return (
-    <section className="card" style={{ padding: 20, marginTop: 20 }}>
-      <h2 style={{ marginTop: 0 }}>💬 Inbox Chat Pembeli</h2>
-      {convs.length === 0 ? (
+    <section className="card" id="owner-chat" style={{ padding: 20, marginTop: 20 }}>
+      <h2 style={{ marginTop: 0 }}>💬 Inbox Chat Pembeli {visibleConvs.length > 0 ? `(${visibleConvs.length})` : ""}</h2>
+      {visibleConvs.length === 0 ? (
         <p>Belum ada percakapan. Pembeli yang chat dari produk/pesanan akan muncul di sini.</p>
       ) : (
         <div className="owner-inbox">
           <ul className="owner-inbox-list">
-            {convs.map((c) => (
+            {visibleConvs.map((c) => (
               <li key={c.id}>
                 <button type="button" className={selected === c.id ? "active" : ""} onClick={() => setSelected(c.id)}>
-                  <strong>{c.buyer_name ?? "Pembeli"}</strong>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    {c.buyer_avatar ? (
+                      <img src={c.buyer_avatar} alt="" aria-hidden style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", border: "2px solid #F2D7DD" }} />
+                    ) : (
+                      <span style={{ width: 28, height: 28, borderRadius: "50%", background: "#F2D7DD", color: "#8a4b5c", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 13 }}>{(c.buyer_name ?? "P")[0]?.toUpperCase()}</span>
+                    )}
+                    <strong>{c.buyer_name ?? "Pembeli"}</strong>
+                  </span>
                   <span>{c.order_code ? ` · ${c.order_code}` : ""}</span>
                   <span className="owner-inbox-preview">
                     {c.last_message ? (c.last_message.image_url ? "📷 Foto" : (c.last_message.body ?? "").slice(0, 60)) : "Belum ada pesan"}
@@ -103,7 +115,14 @@ export default function OwnerInbox() {
           <div className="owner-inbox-room">
             {active ? (
               <>
-                <p style={{ marginTop: 0 }}><strong>{active.buyer_name ?? "Pembeli"}</strong>{active.order_code ? ` · Pesanan ${active.order_code}` : ""}</p>
+                <p style={{ marginTop: 0, display: "flex", alignItems: "center", gap: 8 }}>
+                  {active.buyer_avatar ? (
+                    <img src={active.buyer_avatar} alt="" aria-hidden style={{ width: 30, height: 30, borderRadius: "50%", objectFit: "cover", border: "2px solid #F2D7DD" }} />
+                  ) : (
+                    <span style={{ width: 30, height: 30, borderRadius: "50%", background: "#F2D7DD", color: "#8a4b5c", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{(active.buyer_name ?? "P")[0]?.toUpperCase()}</span>
+                  )}
+                  <span><strong>{active.buyer_name ?? "Pembeli"}</strong>{active.order_code ? ` · Pesanan ${active.order_code}` : ""}</span>
+                </p>
                 <div className="chat-messages" style={{ maxHeight: 320 }}>
                   {messages.map((m) => (
                     <div key={m.id} className={`chat-bubble ${m.sender_role === "owner" ? "buyer" : "owner"}`}>

@@ -105,7 +105,7 @@ export default function OwnerProducts() {
   }
 
   return (
-    <section style={{ display: "grid", gridTemplateColumns: "minmax(260px,.8fr) minmax(0,1.2fr)", gap: 20, marginTop: 20 }}>
+    <section id="owner-produk" style={{ display: "grid", gridTemplateColumns: "minmax(260px,.8fr) minmax(0,1.2fr)", gap: 20, marginTop: 20 }}>
       <div className="card" style={{ padding: 20 }}>
         <h2 style={{ marginTop: 0 }}>{editing ? "Edit produk" : "Tambah produk"}</h2>
         <form onSubmit={save} style={{ display: "grid", gap: 11 }}>

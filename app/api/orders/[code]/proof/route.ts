@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
+import { notifyOwner } from "@/lib/owner-notify";
 
 export async function POST(req: Request, { params }: { params: Promise<{ code: string }> }) {
   try {
@@ -41,6 +42,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ code: s
       const retry = await db.from("orders").update({ payment_status: "waiting_verification" }).eq("id", order.id);
       if (retry.error) throw retry.error;
     }
+    // Beri tahu owner (lonceng dashboard): ada bukti pembayaran masuk.
+    await notifyOwner({
+      type: "proof",
+      title: "Bukti pembayaran masuk",
+      body: `Pesanan ${code} menunggu verifikasi.`,
+      link: "/owner",
+    });
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error(e);

@@ -7,6 +7,8 @@ import { formatRp } from "@/lib/status";
 import OwnerProducts from "./products/OwnerProducts";
 import OwnerOrders from "./orders/OwnerOrders";
 import OwnerInbox from "@/components/OwnerInbox";
+import NotificationBell from "@/components/NotificationBell";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -41,14 +43,24 @@ export default async function OwnerPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div>
           <span className="pill">PRIVATE OWNER AREA</span>
-          <h1 style={{ margin: "8px 0 4px" }}>Dashboard MIYOO ♡</h1>
+          <h1 style={{ margin: "8px 0 4px" }}>Dashboard MIYOO ♡<VerifiedBadge size={20} /></h1>
           <p style={{ margin: 0 }}>Halo, Owner ♡</p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <NotificationBell />
           <Link href="/" className="btn secondary">Lihat toko</Link>
           <form action="/api/owner/logout" method="post"><button className="btn secondary">Logout</button></form>
         </div>
       </div>
+
+      {/* Tombol khusus owner: lompat cepat ke Transaksi / Produk / Chat / Pengaturan */}
+      <nav aria-label="Navigasi owner" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 20 }}>
+        <a href="#owner-pesanan" className="btn btn-red">🧾 Transaksi</a>
+        <a href="#owner-produk" className="btn secondary">📦 Produk</a>
+        <a href="#owner-chat" className="btn secondary">💬 Chat pembeli</a>
+        <a href="#owner-pelanggan" className="btn secondary">👥 Pelanggan</a>
+        <a href="#owner-pengaturan" className="btn secondary">⚙️ Pengaturan</a>
+      </nav>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginTop: 20 }}>
         <div className="card"><strong style={{ fontSize: 20 }}>{formatRp(revenue)}</strong><p style={{ margin: "4px 0 0", fontSize: 13 }}>Total pemasukan (paid)</p></div>
@@ -63,8 +75,7 @@ export default async function OwnerPage() {
       <OwnerOrders />
       <OwnerInbox />
 
-      <section className="card" style={{ marginTop: 20 }}>
-        <h2 style={{ marginTop: 0 }}>👥 Pelanggan</h2>
+      <section className="card" id="owner-pelanggan" style={{ marginTop: 20 }}>
         {customers.size === 0 ? (
           <p>Belum ada pelanggan.</p>
         ) : (
@@ -78,7 +89,7 @@ export default async function OwnerPage() {
         )}
       </section>
 
-      <section className="card" style={{ marginTop: 20 }}>
+      <section className="card" id="owner-pengaturan" style={{ marginTop: 20 }}>
         <h2 style={{ marginTop: 0 }}>⚙️ Pengaturan toko</h2>
         <p><strong>Bank transfer:</strong> {bankConfigured ? `dikonfigurasi — ${process.env.BANK_NAME} a.n. ${process.env.BANK_ACCOUNT_HOLDER} (${maskAccount(process.env.BANK_ACCOUNT_NUMBER)})` : "belum dikonfigurasi — isi BANK_NAME, BANK_ACCOUNT_NUMBER, BANK_ACCOUNT_HOLDER di Vercel Environment Variables."}</p>
         <p><strong>QRIS:</strong> belum dikonfigurasi — gateway pembayaran (mis. Midtrans/Xendit) belum dipasang. Jangan tampilkan QR palsu; pembeli diarahkan hubungi owner lewat chat.</p>

@@ -43,7 +43,25 @@ export async function GET(req: Request) {
         if (!lastByConv[m.conversation_id]) lastByConv[m.conversation_id] = m;
       }
     }
-    return NextResponse.json({ conversations: list.map((c) => ({ ...c, last_message: lastByConv[c.id] ?? null })) });
+    // Untuk owner: lengkapi foto profil pembeli dari user_metadata Auth,
+    // supaya inbox menampilkan profil pembeli, bukan hanya nama.
+    let avatarByConv: Record<string, string | null> = {};
+    if (isOwner && list.length) {
+      const enriched = await Promise.all(
+        list.filter((c) => c.buyer_id).map(async (c) => {
+          try {
+            const { data: u } = await db.auth.admin.getUserById(c.buyer_id as string);
+            const meta = (u?.user?.user_metadata ?? {}) as { avatar_url?: string; display_name?: string };
+            const avatar = typeof meta.avatar_url === "string" && !meta.avatar_url.startsWith("data:") ? meta.avatar_url : null;
+            return [c.id, avatar] as const;
+          } catch {
+            return [c.id, null] as const;
+          }
+        }),
+      );
+      for (const [id, avatar] of enriched) avatarByConv[id] = avatar;
+    }
+    return NextResponse.json({ conversations: list.map((c) => ({ ...c, last_message: lastByConv[c.id] ?? null, buyer_avatar: avatarByConv[c.id] ?? null })) });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Gagal memuat percakapan." }, { status: 500 });
