@@ -1,4 +1,4 @@
-// Hero pixel: latar toko Jepang pixel-art + maskot cutout transparan,
+// Hero pixel: latar toko Jepang pixel-art,
 // kicker + H1 + tombol katalog, slider 3 banner, strip 3 kolom layanan,
 // dan banner status toko buka.
 "use client";
@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import Mascot from "@/components/Mascot";
 import { STORE_BG } from "@/lib/site";
 
 const BANNERS = [
@@ -58,7 +57,6 @@ export default function GameHero() {
               <p className="pixel-hero-hello">Halo, Tamu ♡ — <Link href="/login">masuk</Link> supaya pesananmu tersimpan di akunmu. Cukup login sekali, sesi tersimpan di perangkatmu.</p>
             )}
           </div>
-          <Mascot />
         </div>
         <div className="pixel-banner" role="region" aria-label="Info toko">
           <div className="pixel-banner-slide" key={banner}>

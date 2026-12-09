@@ -10,11 +10,6 @@ export type CartItem = {
 };
 const KEY = "miyoo-cart";
 const EVENT = "miyoo-cart-changed";
-// Event + flag untuk animasi maskot: dipicu saat tambah keranjang
-// (event) dan checkout sukses (flag sessionStorage, karena halaman
-// checkout tidak menampilkan maskot — dirayakan saat kembali ke beranda).
-export const MASCOT_CELEBRATE_EVENT = "miyoo-mascot-celebrate";
-export const MASCOT_CELEBRATE_FLAG = "miyoo-mascot-celebrate";
 export function readCart(): CartItem[] {
   if (typeof window === "undefined") return [];
   try {
@@ -41,8 +36,6 @@ export function addToCart(item: Omit<CartItem, "qty">, qty = 1) {
   if (found) found.qty += qty;
   else items.push({ ...item, qty });
   save(items);
-  // Beri tahu maskot supaya lompat senang + burst hati.
-  window.dispatchEvent(new Event(MASCOT_CELEBRATE_EVENT));
 }
 export function setCartQty(id: string, qty: number) {
   let items = readCart();

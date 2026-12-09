@@ -1,8 +1,8 @@
-// Layar loading bertema pixel: logo, maskot cutout di atas latar toko,
-// dan bar loading. Tampil sebentar sekali per sesi, lalu memudar.
+// Layar loading bertema pixel: logo di atas latar toko dan bar loading.
+// Tampil sebentar sekali per sesi, lalu memudar.
 "use client";
 import { useEffect, useState } from "react";
-import { MASCOT_CUTOUT, STORE_BG, STORE_NAME } from "@/lib/site";
+import { STORE_BG, STORE_NAME } from "@/lib/site";
 
 export default function LoadingScreen() {
   const [show, setShow] = useState(true);
@@ -28,7 +28,6 @@ export default function LoadingScreen() {
       <img src={STORE_BG} alt="" aria-hidden className="loading-bg" />
       <div className="loading-stars" aria-hidden>✦ ♡ ✦</div>
       <div className="loading-logo">{STORE_NAME}</div>
-      <img src={MASCOT_CUTOUT} alt="Maskot MIYOO STORE" className="loading-character" />
       <div className="loading-bar"><span /></div>
       <p style={{ color: "#5b3a4a", fontWeight: 700 }}>Memuat tokomu… ♡</p>
     </div>

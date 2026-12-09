@@ -10,7 +10,7 @@ import Header from "@/components/Header";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { authedFetch } from "@/lib/auth-fetch";
 import { getGuestId } from "@/lib/guest";
-import { readCart, clearCart, MASCOT_CELEBRATE_EVENT, MASCOT_CELEBRATE_FLAG } from "@/lib/cart";
+import { readCart, clearCart } from "@/lib/cart";
 
 type Line = { product_id: string; name: string; price: number; qty: number };
 
@@ -73,14 +73,6 @@ function CheckoutForm() {
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(body?.error || "Gagal membuat pesanan.");
       if (isCart) clearCart();
-      // Checkout sukses: beri tahu maskot (dirayakan saat kembali ke beranda,
-      // karena halaman checkout tidak menampilkan maskot).
-      try {
-        sessionStorage.setItem(MASCOT_CELEBRATE_FLAG, "1");
-        window.dispatchEvent(new Event(MASCOT_CELEBRATE_EVENT));
-      } catch {
-        // Abaikan bila sessionStorage tidak tersedia.
-      }
       router.push(`/orders/${body.code}`);
       router.refresh();
     } catch (err) {

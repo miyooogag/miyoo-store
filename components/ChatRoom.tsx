@@ -3,14 +3,12 @@
 //   tampil sebagai gambar di dalam bubble).
 // - Polling 10 detik + percobaan realtime postgres_changes (fallback polling).
 // - Tamu bisa chat tanpa login (guest_id); pembeli login terikat user_id.
-// - Maskot kecil di atas ruang chat (cutout transparan).
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authedFetch } from "@/lib/auth-fetch";
 import { getGuestId } from "@/lib/guest";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { MASCOT_CUTOUT } from "@/lib/site";
 
 export type ChatMessage = { id: string; conversation_id: string; sender_role: "buyer" | "owner"; body: string | null; image_url: string | null; created_at: string };
 export type Conversation = { id: string; buyer_id: string | null; guest_id: string | null; buyer_name: string | null; buyer_avatar?: string | null; order_code: string | null; created_at: string; updated_at: string };
@@ -156,7 +154,6 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
   return (
     <div className="chat-room">
       <div className="chat-room-head">
-        <img src={MASCOT_CUTOUT} alt="" aria-hidden className="chat-mascot" />
         <div>
           <strong>Chat dengan Owner<VerifiedBadge size={15} /></strong>
           <p style={{ margin: 0, fontSize: 12, color: "#8a6a72" }}>
