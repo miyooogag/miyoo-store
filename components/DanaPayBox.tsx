@@ -27,7 +27,7 @@ export default function DanaPayBox({ amount, danaNumber, danaName }: { amount: n
       <p style={{ margin: "0 0 8px" }}>Bayar via DANA sebesar <strong>Rp {amount.toLocaleString("id-ID")}</strong></p>
       {qrOk ? (
         <>
-          <img src="/dana-qr.png" alt="QR DANA MIYOO STORE" onError={() => setQrOk(false)} style={{ width: 220, height: 220, objectFit: "contain", background: "#fff", borderRadius: 12, padding: 8 }} />
+          <img src="/dana-qr-card.png" alt="Kartu QR DANA MIYOO STORE" onError={() => setQrOk(false)} style={{ width: "100%", maxWidth: 440, height: "auto", background: "#fff", borderRadius: 12, padding: 8 }} />
           <p style={{ fontSize: 12, margin: "10px 0 0", color: "#987f87" }}>
             Scan QR ini di aplikasi DANA, lalu ketik jumlah di atas. a.n. {danaName} ({danaNumber}).
           </p>
