@@ -13,7 +13,7 @@ import VerifiedBadge from "@/components/VerifiedBadge";
 export type ChatMessage = { id: string; conversation_id: string; sender_role: "buyer" | "owner"; body: string | null; image_url: string | null; created_at: string };
 export type Conversation = { id: string; buyer_id: string | null; guest_id: string | null; buyer_name: string | null; buyer_avatar?: string | null; order_code: string | null; created_at: string; updated_at: string };
 
-export default function ChatRoom({ conversationId, orderCode, productSlug }: { conversationId: string | null; orderCode?: string; productSlug?: string }) {
+export default function ChatRoom({ conversationId, orderCode, productSlug, onConversationDeleted }: { conversationId: string | null; orderCode?: string; productSlug?: string; onConversationDeleted?: (id: string) => void }) {
   const [conv, setConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
@@ -151,6 +151,23 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
     }
   }
 
+  // Hapus riwayat chat ini (percakapan + semua pesan & fotonya).
+  const deleteHistory = async () => {
+    const id = convIdRef.current;
+    if (!id) return;
+    if (!window.confirm("Hapus riwayat chat ini? Semua pesan dan foto di dalamnya ikut terhapus dan tidak bisa dikembalikan.")) return;
+    try {
+      const res = await authedFetch(`/api/chat/conversations/${id}`, { method: "DELETE" });
+      if (!res.ok) { setError("Gagal menghapus riwayat chat. Coba lagi ya."); return; }
+      setMessages([]);
+      setConv(null);
+      convIdRef.current = null;
+      onConversationDeleted?.(id);
+    } catch {
+      setError("Gagal menghapus riwayat chat. Coba lagi ya.");
+    }
+  };
+
   return (
     <div className="chat-room">
       <div className="chat-room-head">
@@ -160,6 +177,9 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
             {conv?.order_code ? `Pesanan ${conv.order_code} · ` : ""}Balasan owner masuk di sini &amp; di notifikasi 🔔
           </p>
         </div>
+        {conv ? (
+          <button type="button" className="btn secondary" style={{ marginLeft: "auto", padding: "6px 10px", fontSize: 13, whiteSpace: "nowrap" }} onClick={() => void deleteHistory()} title="Hapus riwayat chat ini">🗑 Hapus riwayat</button>
+        ) : null}
       </div>
       <div className="chat-messages" aria-live="polite">
         {messages.length === 0 ? (

@@ -2,7 +2,7 @@
 // Tampil sebentar sekali per sesi, lalu memudar.
 "use client";
 import { useEffect, useState } from "react";
-import { STORE_BG, STORE_NAME } from "@/lib/site";
+import { STORE_BG } from "@/lib/site";
 
 export default function LoadingScreen() {
   const [show, setShow] = useState(true);
@@ -27,7 +27,7 @@ export default function LoadingScreen() {
     <div className={`loading-screen${hide ? " hide" : ""}`} role="status" aria-label="Memuat MIYOO STORE">
       <img src={STORE_BG} alt="" aria-hidden className="loading-bg" />
       <div className="loading-stars" aria-hidden>✦ ♡ ✦</div>
-      <div className="loading-logo">{STORE_NAME}</div>
+      <div className="loading-logo"><img src="/logo-miyoo-store.png" alt="MIYOO STORE" className="loading-logo-img" /></div>
       <div className="loading-bar"><span /></div>
       <p style={{ color: "#5b3a4a", fontWeight: 700 }}>Memuat tokomu… ♡</p>
     </div>

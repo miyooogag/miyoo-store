@@ -51,6 +51,18 @@ export default function OwnerInbox() {
       setLoadingConvs(false);
     }
   }, []);
+  // Hapus riwayat chat: percakapan + semua pesan & fotonya.
+  const deleteConv = async (id: string) => {
+    if (!window.confirm("Hapus riwayat chat ini? Semua pesan dan foto di dalamnya ikut terhapus dan tidak bisa dikembalikan.")) return;
+    try {
+      const res = await authedFetch(`/api/chat/conversations/${id}`, { method: "DELETE" });
+      if (!res.ok) { setConvsError("Gagal menghapus riwayat chat. Coba lagi ya."); return; }
+      setConvs((prev) => prev.filter((c) => c.id !== id));
+      if (selected === id) { setSelected(null); setMessages([]); }
+    } catch {
+      setConvsError("Gagal menghapus riwayat chat. Coba lagi ya.");
+    }
+  };
   const loadMessages = useCallback(async (id: string) => {
     setMsgsError("");
     setLoadingMsgs(true);
@@ -153,8 +165,8 @@ export default function OwnerInbox() {
         <div className="owner-inbox">
           <ul className="owner-inbox-list">
             {visibleConvs.map((c) => (
-              <li key={c.id}>
-                <button type="button" className={selected === c.id ? "active" : ""} onClick={() => setSelected(c.id)}>
+              <li key={c.id} style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                <button type="button" className={selected === c.id ? "active" : ""} onClick={() => setSelected(c.id)} style={{ flex: 1 }}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                     {c.buyer_avatar ? (
                       <img src={c.buyer_avatar} alt="" aria-hidden style={{ width: 28, height: 28, borderRadius: "50%", objectFit: "cover", border: "2px solid #E2E8F0" }} />
@@ -168,6 +180,7 @@ export default function OwnerInbox() {
                     {c.last_message ? (c.last_message.image_url ? "📷 Foto" : (c.last_message.body ?? "").slice(0, 60)) : "Belum ada pesan"}
                   </span>
                 </button>
+                <button type="button" className="btn secondary" title="Hapus riwayat chat ini" aria-label={`Hapus riwayat chat ${c.buyer_name ?? ""}`} onClick={() => void deleteConv(c.id)} style={{ padding: "6px 9px" }}>🗑</button>
               </li>
             ))}
           </ul>

@@ -13,6 +13,8 @@ body { padding-bottom: 92px; }
 .site-logo { display:flex; align-items:center; gap:10px; font-weight:900; }
 .site-logo-mark { font-size:28px; }
 .site-logo-name { display:block; font-family:"Baloo 2",sans-serif; font-size:20px; letter-spacing:.04em; color:#fff; line-height:1.1; }
+.site-logo-img { height:42px; width:auto; display:block; }
+.loading-logo-img { height:72px; width:auto; max-width:82vw; }
 .site-logo-sub { display:block; font-size:11px; color:#F2D7DD; font-weight:600; }
 .site-search { flex:1; min-width:180px; display:flex; background:#FFF9EE; border-radius:999px; overflow:hidden; border:2px solid #DE4A5B; }
 .site-search input { flex:1; border:0; background:transparent; padding:9px 14px; outline:none; color:#3B2320; min-width:0; }

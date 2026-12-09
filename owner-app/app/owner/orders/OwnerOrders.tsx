@@ -10,7 +10,7 @@ import { authedFetch } from "@/lib/auth-fetch";
 import { formatRp, formatDate, orderStatusLabel, paymentStatusLabel } from "@/lib/status";
 
 type OrderItem = { product_name: string; product_display_name?: string; product_slug?: string | null; quantity: number; unit_price: number; line_total: number };
-type Order = { id: string; order_code: string; customer_name: string; customer_email: string; whatsapp: string | null; total_amount: number; payment_method: string; payment_status: string; order_status: string; payment_proof_path: string | null; created_at: string; items: OrderItem[] };
+type Order = { id: string; order_code: string; customer_name: string; customer_email: string; whatsapp: string | null; total_amount: number; payment_method: string; payment_status: string; order_status: string; payment_proof_path: string | null; buyer_completed: boolean; owner_completed: boolean; created_at: string; items: OrderItem[] };
 
 function paymentLabel(m: string) { return m === "dana" ? "DANA" : m === "qris" ? "QRIS" : m === "bank_transfer" ? "Transfer Bank" : m; }
 
@@ -63,6 +63,33 @@ export default function OwnerOrders() {
       await load();
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Gagal memperbarui status pesanan.");
+    } finally {
+      setBusy(null);
+    }
+  }
+  // Selesai dua arah: owner menekan Selesai di sini; pesanan baru berstatus
+  // Selesai setelah pembeli juga menekan Selesai di halaman pesanannya.
+  async function completeOrder(order: Order) {
+    if (!window.confirm(`Kamu setuju pesanan ${order.order_code} selesai? Pesanan baru berstatus Selesai setelah pembeli juga menekan Selesai.`)) return;
+    setNotice("");
+    setBusy(`${order.id}-completed`);
+    try {
+      const res = await authedFetch(`/api/orders/${order.order_code}/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Gagal menandai selesai.");
+      if (data?.order_status === "completed") {
+        setNotice("Pesanan selesai — pembeli dan owner sudah sama-sama setuju.");
+        setCelebrateKey((k) => k + 1);
+      } else {
+        setNotice("Kamu sudah menekan Selesai. Menunggu pembeli menekan Selesai juga.");
+      }
+      await load();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Gagal menandai selesai.");
     } finally {
       setBusy(null);
     }
@@ -127,7 +154,10 @@ export default function OwnerOrders() {
                     <button className="btn" disabled={busy !== null} onClick={() => void updateOrder(order, { payment_status: "paid" })}>{busy === `${order.id}-paid` ? "Menyimpan…" : "Tandai Dibayar"}</button>
                   ) : null}
                   {order.order_status === "processing" ? (
-                    <button className="btn" disabled={busy !== null} onClick={() => void updateOrder(order, { order_status: "completed" }, `Produk digital untuk ${order.order_code} sudah dikirim manual ke pembeli?`)}>{busy === `${order.id}-completed` ? "Menyimpan…" : "📦 Produk dikirim — Tandai Selesai"}</button>
+                    <>
+                      <p style={{ margin: "0 0 8px", fontSize: 13 }}>Konfirmasi Selesai — Owner: {order.owner_completed ? "✓ sudah" : "… belum"} · Pembeli: {order.buyer_completed ? "✓ sudah" : "… belum"}</p>
+                      <button className="btn" disabled={busy !== null} onClick={() => void completeOrder(order)}>{busy === `${order.id}-completed` ? "Menyimpan…" : "✅ Selesai"}</button>
+                    </>
                   ) : null}
                   {order.order_status !== "cancelled" && order.order_status !== "completed" && order.order_status !== "rejected" ? (
                     <button className="btn secondary" disabled={busy !== null} onClick={() => void updateOrder(order, { order_status: "cancelled" }, `Batalkan pesanan ${order.order_code}? Pesanan yang dibatalkan tidak bisa dikembalikan.`)}>{busy === `${order.id}-cancelled` ? "Menyimpan…" : "Batalkan"}</button>

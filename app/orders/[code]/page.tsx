@@ -2,6 +2,7 @@
 // timeline 6 langkah, dan chat owner. Selalu baca status terbaru dari DB.
 import Header from "@/components/Header";
 import CompletionCelebration from "@/components/CompletionCelebration";
+import CompleteOrderButton from "@/components/CompleteOrderButton";
 import ProofUpload from "@/components/ProofUpload";
 import DanaPayBox from "@/components/DanaPayBox";
 import { adminSupabase } from "@/lib/supabase";
@@ -17,7 +18,7 @@ export default async function OrderPage({ params }: { params: Promise<{ code: st
   const { code } = await params;
   const { data: order } = await adminSupabase()
     .from("orders")
-    .select("id,order_code,customer_name,customer_email,whatsapp,total_amount,payment_method,payment_status,order_status,payment_proof_path,created_at")
+    .select("id,order_code,customer_name,customer_email,whatsapp,total_amount,payment_method,payment_status,order_status,payment_proof_path,buyer_completed,owner_completed,created_at")
     .eq("order_code", code)
     .single();
   if (!order) {
@@ -84,6 +85,8 @@ export default async function OrderPage({ params }: { params: Promise<{ code: st
           <p style={{ margin: "8px 0 0" }}>{statusMessage}</p>
           <p style={{ margin: "8px 0 0", fontSize: 13 }}>Pembayaran: {paymentStatusLabel(order.payment_status)}</p>
         </div>
+
+        <CompleteOrderButton code={order.order_code} orderStatus={order.order_status} buyerCompleted={Boolean((order as { buyer_completed?: boolean }).buyer_completed)} ownerCompleted={Boolean((order as { owner_completed?: boolean }).owner_completed)} />
 
         <h2 style={{ marginTop: 24 }}>Perjalanan pesanan</h2>
         {stepIndex === -1 ? (

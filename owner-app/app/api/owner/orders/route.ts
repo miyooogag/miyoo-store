@@ -3,7 +3,9 @@
 // Status tampilan (Indonesia) dipetakan di lib/status.ts.
 //  - Setujui bukti: payment_status 'paid' + order_status 'processing'
 //  - Tolak bukti:  payment_status 'failed' + order_status 'rejected'
-//  - Kirim/Selesai: order_status 'completed' (otomatis paid bila belum)
+//  - Selesai: lewat /api/orders/[code]/complete — dua arah, pembeli dan
+//    owner harus sama-sama menekan Selesai. PATCH ini tidak lagi menerima
+//    order_status 'completed' langsung.
 //  - Batalkan:      order_status 'cancelled'
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
@@ -19,7 +21,7 @@ export async function GET(req: Request) {
   const code = new URL(req.url).searchParams.get("code");
   const { data: orders, error } = await supabase
     .from("orders")
-    .select("id,order_code,customer_name,customer_email,whatsapp,total_amount,payment_method,payment_status,order_status,payment_proof_path,created_at")
+    .select("id,order_code,customer_name,customer_email,whatsapp,total_amount,payment_method,payment_status,order_status,payment_proof_path,buyer_completed,owner_completed,created_at")
     .order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const list = (orders ?? []) as Record<string, unknown>[];
@@ -64,6 +66,8 @@ export async function PATCH(req: Request) {
     if (!id && !code) return NextResponse.json({ error: "id atau code wajib diisi." }, { status: 400 });
     if (payment_status !== undefined && !(paymentStatuses as readonly string[]).includes(payment_status)) return NextResponse.json({ error: "payment_status tidak valid." }, { status: 400 });
     if (order_status !== undefined && !(orderStatuses as readonly string[]).includes(order_status)) return NextResponse.json({ error: "order_status tidak valid." }, { status: 400 });
+    // Selesai hanya lewat konfirmasi dua arah (pembeli + owner).
+    if (order_status === "completed") return NextResponse.json({ error: "Pesanan selesai hanya bila pembeli dan owner sama-sama menekan Selesai." }, { status: 400 });
     if (payment_status === undefined && order_status === undefined) return NextResponse.json({ error: "Tidak ada status yang diubah." }, { status: 400 });
     const updates: Record<string, string> = {};
     if (payment_status !== undefined) updates.payment_status = payment_status;

@@ -48,19 +48,38 @@ function ChatPageInner() {
     void load();
   }, [orderCode, productSlug]);
 
+  // Hapus riwayat chat: percakapan + semua pesan & fotonya.
+  const deleteConv = async (id: string) => {
+    if (!window.confirm("Hapus riwayat chat ini? Semua pesan dan foto di dalamnya ikut terhapus dan tidak bisa dikembalikan.")) return;
+    try {
+      const res = await authedFetch(`/api/chat/conversations/${id}`, { method: "DELETE" });
+      if (!res.ok) { setError("Gagal menghapus riwayat chat. Coba lagi ya."); return; }
+      setConvs((prev) => prev.filter((c) => c.id !== id));
+      if (activeId === id) setActiveId(null);
+    } catch {
+      setError("Gagal menghapus riwayat chat. Coba lagi ya.");
+    }
+  };
+
   return (
     <>
       <Header />
       <main className="container" style={{ padding: "24px 0 48px" }}>
         <h1 style={{ marginTop: 0 }}>Chat 💬</h1>
         <p style={{ color: "#8a6a72" }}>Tanya owner tentang produk atau pesananmu — bisa kirim foto. Balasan owner juga muncul sebagai notifikasi 🔔.</p>
+        <div style={{ margin: "4px 0 16px" }}>
+          <a href="https://wa.me/6281533278757" target="_blank" rel="noreferrer" className="btn" style={{ background: "#25D366", color: "#fff", textDecoration: "none" }}>💬 Chat WhatsApp Owner</a>
+        </div>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 16 }}>
           {convs.length > 0 && !orderCode && !productSlug ? (
             <div className="card" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {convs.map((c) => (
-                <button key={c.id} type="button" className={`btn${activeId === c.id ? "" : " secondary"}`} onClick={() => setActiveId(c.id)}>
-                  {c.buyer_name ?? "Chat"} {c.order_code ? `· ${c.order_code}` : ""}
-                </button>
+                <span key={c.id} style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
+                  <button type="button" className={`btn${activeId === c.id ? "" : " secondary"}`} onClick={() => setActiveId(c.id)}>
+                    {c.buyer_name ?? "Chat"} {c.order_code ? `· ${c.order_code}` : ""}
+                  </button>
+                  <button type="button" className="btn secondary" title="Hapus riwayat chat ini" aria-label={`Hapus riwayat chat ${c.buyer_name ?? ""}`} onClick={() => void deleteConv(c.id)} style={{ padding: "6px 10px" }}>🗑</button>
+                </span>
               ))}
               <button type="button" className="btn secondary" onClick={() => setActiveId(null)}>＋ Chat baru</button>
             </div>
@@ -83,7 +102,7 @@ function ChatPageInner() {
               <button type="button" className="btn" onClick={() => window.location.reload()}>Coba lagi</button>
             </div>
           ) : (
-            <ChatRoom key={`${activeId ?? "new"}-${orderCode ?? ""}-${productSlug ?? ""}`} conversationId={activeId} orderCode={orderCode} productSlug={productSlug} />
+            <ChatRoom key={`${activeId ?? "new"}-${orderCode ?? ""}-${productSlug ?? ""}`} conversationId={activeId} orderCode={orderCode} productSlug={productSlug} onConversationDeleted={(id) => { setConvs((prev) => prev.filter((c) => c.id !== id)); if (activeId === id) setActiveId(null); }} />
           )}
           <p style={{ fontSize: 13 }}>
             <Link href="/pesanan">← Lihat pesanan</Link> · <Link href="/">Kembali ke toko</Link>

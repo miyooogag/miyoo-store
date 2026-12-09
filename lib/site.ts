@@ -1,4 +1,4 @@
 // Konstanta situs MIYOO STORE.
 export const STORE_NAME = "MIYOO STORE";
 export const STORE_BG = "/store-bg.webp";
-// TIDAK ada lagi tautan WhatsApp: chat hanya di dalam aplikasi (/chat).
+// Tombol WhatsApp owner ada di halaman /chat (alternatif kalau chat di aplikasi bermasalah).

@@ -41,12 +41,9 @@ function HeaderInner() {
   return (
     <header className="site-header">
       <div className="container site-header-inner">
-        <Link href="/" className="site-logo">
-          <span className="site-logo-mark" aria-hidden>🐰</span>
-          <span>
-            <span className="site-logo-name">MIYOO STORE<VerifiedBadge size={15} /></span>
-            <span className="site-logo-sub">Digital little shop</span>
-          </span>
+        <Link href="/" className="site-logo" aria-label="MIYOO STORE — Beranda">
+          <img src="/logo-miyoo-store-white.png" alt="MIYOO STORE" className="site-logo-img" />
+          <VerifiedBadge size={15} />
         </Link>
         <form
           className="site-search"
