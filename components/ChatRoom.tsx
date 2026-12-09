@@ -110,7 +110,7 @@ export default function ChatRoom({ conversationId, orderCode, productSlug }: { c
       if (!id) throw new Error("Gagal membuka percakapan.");
       const form = new FormData();
       form.append("file", file);
-      const up = await fetch("/api/chat/upload", { method: "POST", body: form });
+      const up = await authedFetch("/api/chat/upload", { method: "POST", body: form });
       const upData = await up.json().catch(() => null);
       if (!up.ok) throw new Error(upData?.error || "Gagal mengunggah foto.");
       const res = await authedFetch("/api/chat/messages", {

@@ -105,12 +105,16 @@ export async function POST(req: Request) {
     await db.from("payments").insert({ order_id: order.id, provider: payment_method, status: "pending", amount: total });
 
     // Beri tahu owner (lonceng dashboard): ada pesanan baru.
-    await notifyOwner({
-      type: "order",
-      title: "Pesanan baru",
-      body: `${order.order_code} · Rp${total.toLocaleString("id-ID")} · ${customer_name}`,
-      link: "/owner",
-    });
+    // Best-effort: notifikasi TIDAK BOLEH menggagalkan pesanan yang sudah
+    // terbuat — kegagalan di sini ditelan supaya respons tetap 201.
+    try {
+      await notifyOwner({
+        type: "order",
+        title: "Pesanan baru",
+        body: `${order.order_code} · Rp${total.toLocaleString("id-ID")} · ${customer_name}`,
+        link: "/owner",
+      });
+    } catch {}
 
     const wantsJson = (req.headers.get("accept") || "").includes("application/json") || contentType.includes("application/json");
     if (wantsJson) return NextResponse.json({ code: order.order_code }, { status: 201 });
