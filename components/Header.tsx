@@ -67,6 +67,8 @@ function HeaderInner() {
           />
           <button type="submit" aria-label="Cari">🔍</button>
         </form>
+        {/* Lonceng di luar nav supaya tetap kelihatan di HP (nav atas disembunyikan di HP). */}
+        <NotificationBell />
         <nav className="site-nav" aria-label="Navigasi utama">
           <Link href="/">Beranda</Link>
           <Link href="/#products">Katalog</Link>
@@ -82,7 +84,6 @@ function HeaderInner() {
           ) : (
             <Link href="/login">Masuk</Link>
           )}
-          <NotificationBell />
         </nav>
       </div>
     </header>
