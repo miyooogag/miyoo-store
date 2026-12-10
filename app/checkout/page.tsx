@@ -11,6 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { authedFetch } from "@/lib/auth-fetch";
 import { getGuestId } from "@/lib/guest";
 import { readCart, clearCart } from "@/lib/cart";
+import { rupiahToCoins } from "@/lib/coins";
 
 type Line = { product_id: string; name: string; price: number; qty: number };
 
@@ -23,7 +24,8 @@ function CheckoutForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [payment, setPayment] = useState("dana");
+  const [payment, setPayment] = useState<"dana" | "saldo">("dana");
+  const [coins, setCoins] = useState<number | null>(null);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -35,6 +37,9 @@ function CheckoutForm() {
       setLoggedIn(true);
       setName((user.user_metadata?.display_name as string) || "");
       setEmail(user.email ?? "");
+      authedFetch("/api/wallet").then((r) => r.json().catch(() => null)).then((w) => {
+        if (w && typeof w.balance === "number") setCoins(w.balance);
+      }).catch(() => {});
     });
   }, []);
   useEffect(() => {
@@ -103,9 +108,18 @@ function CheckoutForm() {
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nama lengkap" required />
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required readOnly={loggedIn} title={loggedIn ? "Email akunmu — pesanan tersimpan di akun ini" : ""} />
             <input className="input" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Nomor WhatsApp (opsional)" />
-            <p style={{ background: "#FDF3E1", border: "2px solid #DE4A5B", borderRadius: 12, padding: "10px 12px", fontSize: 13 }}>
-              Metode pembayaran: <strong>DANA</strong> (transfer manual — uang langsung masuk DANA owner, bukan QRIS).
-            </p>
+            <div style={{ display: "grid", gap: 8 }}>
+              <label style={{ background: "#FDF3E1", border: "2px solid #DE4A5B", borderRadius: 12, padding: "10px 12px", fontSize: 13, display: "flex", gap: 8, alignItems: "center", cursor: "pointer" }}>
+                <input type="radio" name="payment" checked={payment === "dana"} onChange={() => setPayment("dana")} />
+                <span><strong>DANA</strong> — transfer manual (uang langsung masuk DANA owner, bukan QRIS). Bayar lalu upload bukti di halaman pesanan.</span>
+              </label>
+              {loggedIn ? (
+                <label style={{ background: "#fff6d8", border: "2px solid #FFD700", borderRadius: 12, padding: "10px 12px", fontSize: 13, display: "flex", gap: 8, alignItems: "center", cursor: coins !== null && coins >= rupiahToCoins(total) ? "pointer" : "not-allowed", opacity: coins !== null && coins >= rupiahToCoins(total) ? 1 : 0.7 }}>
+                  <input type="radio" name="payment" checked={payment === "saldo"} onChange={() => setPayment("saldo")} disabled={coins === null || coins < rupiahToCoins(total)} />
+                  <span><strong>🪙 Coin</strong> — bayar {rupiahToCoins(total).toLocaleString("id-ID")} 🪙 langsung, pesanan langsung diproses (tidak perlu upload bukti). Saldo kamu: {coins === null ? "…" : `${coins.toLocaleString("id-ID")} 🪙`}{coins !== null && coins < rupiahToCoins(total) ? <> — <Link href="/saldo" style={{ fontWeight: 800 }}>isi coin dulu</Link></> : ""}</span>
+                </label>
+              ) : null}
+            </div>
             <button className="btn" type="submit" disabled={submitting}>{submitting ? "Membuat pesanan…" : "Buat pesanan"}</button>
           </form>
           <p style={{ fontSize: 12, color: "#987f87" }}>Pesanan dibuat dengan status menunggu pembayaran. Produk digital baru dikirim setelah pembayaran diverifikasi owner. TIDAK ada pembayaran otomatis — bayar via DANA sebesar total pesanan, lalu upload buktinya di halaman pesanan.</p>

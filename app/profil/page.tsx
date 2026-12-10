@@ -143,6 +143,7 @@ export default function ProfilPage() {
   const [claiming, setClaiming] = useState(false);
   const [giftTab, setGiftTab] = useState<"diterima" | "diberikan">("diterima");
   const [gifts, setGifts] = useState<{ received: GiftItem[]; sent: GiftItem[] } | null>(null);
+  const [coins, setCoins] = useState<number | null>(null);
 
   const shownAvatar = avatarPreview ?? avatar;
   const shownBanner = bannerPreview ?? banner;
@@ -170,6 +171,9 @@ export default function ProfilPage() {
       }).catch(() => {});
       authedFetch("/api/gifts").then((r) => r.json().catch(() => null)).then((g) => {
         if (g && Array.isArray(g.received) && Array.isArray(g.sent)) setGifts(g);
+      }).catch(() => {});
+      authedFetch("/api/wallet").then((r) => r.json().catch(() => null)).then((w) => {
+        if (w && typeof w.balance === "number") setCoins(w.balance);
       }).catch(() => {});
     });
   }, [router]);
@@ -401,6 +405,20 @@ export default function ProfilPage() {
               <button className="btn" type="submit" disabled={saving}>{saving ? "Menyimpan…" : "Simpan Profil"}</button>
             </form>
           ) : null}
+        </div>
+
+        {/* Saldo Coin */}
+        <div className="card" style={{ marginTop: 16, background: "linear-gradient(135deg, #fff6d8, #ffe9f3)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 160 }}>
+              <h2 style={{ margin: 0, fontSize: 18 }}>🪙 Saldo Coin</h2>
+              <p style={{ margin: "4px 0 0", fontSize: 14 }}>
+                {coins === null ? "Memuat…" : <b style={{ fontSize: 20 }}>{coins.toLocaleString("id-ID")} 🪙</b>}
+                <span style={{ color: "#987f87" }}> · 1 coin = Rp20 · buat hadiah di Nobar & belanja</span>
+              </p>
+            </div>
+            <Link href="/saldo" className="btn">Isi Coin</Link>
+          </div>
         </div>
 
         {/* Border eksklusif — untuk sekarang baru ada satu border, jadi

@@ -2,9 +2,12 @@
 // Login wajib. Mengirim pesan otomatis ikut gabung room (kursi + karakter gacha).
 // Body: { message?: string (1-200 karakter), gif_url?: string (link http(s), maks 500 karakter) }
 // Salah satu dari message / gif_url wajib ada.
+// GIF berefek (daftar NOBAR_GIFS dengan cost > 0) dipotong coin dari saldo
+// pengirim; GIF gratis & link tempel sendiri tidak dipotong coin.
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
+import { findNobarGif } from "@/lib/nobar";
 
 export async function POST(req: Request) {
   const user = await getAuthUser(req);
@@ -18,6 +21,19 @@ export async function POST(req: Request) {
   }
   if (!message && !gifUrl) return NextResponse.json({ error: "Tulis pesan atau pilih GIF." }, { status: 400 });
   const supabase = adminSupabase();
+  // GIF berefek: potong coin dulu (gagal kalau coin tidak cukup).
+  const premiumGif = gifUrl ? findNobarGif(gifUrl) : null;
+  if (premiumGif && premiumGif.cost > 0) {
+    const { data: spent, error: spendErr } = await supabase.rpc("spend_wallet", {
+      p_user_id: user.id,
+      p_amount: premiumGif.cost,
+      p_type: "gift",
+      p_description: `GIF ${premiumGif.label}`,
+      p_reference: premiumGif.url,
+    });
+    if (spendErr) return NextResponse.json({ error: spendErr.message }, { status: 500 });
+    if (spent !== true) return NextResponse.json({ error: `Coin tidak cukup. GIF ${premiumGif.label} butuh ${premiumGif.cost} 🪙 — isi coin dulu ya.` }, { status: 400 });
+  }
   // Pastikan pengirim punya karakter + kursi (auto-join).
   let characterIdx = 1;
   const { data: existing } = await supabase.from("user_characters").select("character_idx").eq("user_id", user.id).maybeSingle();

@@ -7,6 +7,7 @@ import { formatRp } from "@/lib/status";
 import OwnerProducts from "./products/OwnerProducts";
 import OwnerOrders from "./orders/OwnerOrders";
 import OwnerInbox from "@/components/OwnerInbox";
+import TopupApprovals from "@/components/TopupApprovals";
 import NotificationBell from "@/components/NotificationBell";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import Link from "next/link";
@@ -57,6 +58,7 @@ export default async function OwnerPage() {
       {/* Tombol khusus owner: lompat cepat ke Transaksi / Produk / Chat / Pengaturan */}
       <nav aria-label="Navigasi owner" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 20 }}>
         <a href="#owner-pesanan" className="btn btn-red">🧾 Transaksi</a>
+        <a href="#owner-topup" className="btn secondary">🪙 Top-up Coin</a>
         <a href="#owner-produk" className="btn secondary">📦 Produk</a>
         <a href="#owner-chat" className="btn secondary">💬 Chat pembeli</a>
         <a href="#owner-pelanggan" className="btn secondary">👥 Pelanggan</a>
@@ -75,6 +77,12 @@ export default async function OwnerPage() {
       <OwnerProducts />
       <OwnerOrders />
       <OwnerInbox />
+
+      <section className="card" id="owner-topup" style={{ marginTop: 20 }}>
+        <h2 style={{ marginTop: 0 }}>🪙 Top-up Coin</h2>
+        <p style={{ fontSize: 14, color: "#64748B" }}>Pembeli isi coin pakai DANA (1 coin = Rp20). Setujui top-up setelah bukti transfernya cocok, coin langsung masuk ke saldo pembeli.</p>
+        <TopupApprovals />
+      </section>
 
       <section className="card" id="owner-pelanggan" style={{ marginTop: 20 }}>
         <h2 style={{ marginTop: 0 }}>👥 Pelanggan</h2>

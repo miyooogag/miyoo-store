@@ -10,6 +10,8 @@ import Header from "@/components/Header";
 import { authedFetch } from "@/lib/auth-fetch";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { EMOJI_GIFTS } from "@/lib/gifts";
+import { NOBAR_GIFS } from "@/lib/nobar";
+import { rupiahToCoins } from "@/lib/coins";
 
 type Room = { video_id: string | null; is_playing: boolean; position: number; updated_at: string | null };
 type Seat = { user_id: string; name: string; character_idx: number; char_url: string; avatar_url: string | null; is_owner: boolean };
@@ -18,17 +20,6 @@ type Me = { loggedIn: boolean; isOwner: boolean; character_idx: number | null; c
 type Bubble = { message: string; gif_url: string | null };
 type GiftEvent = { id: string; sender_id: string; sender_name: string; recipient_id: string; recipient_name: string; gift_key: string; gift_label: string; emoji: string; created_at: string };
 type Product = { id: string; name: string; price: number; image_url: string | null; slug: string };
-
-// DAFTAR GIF nobar — owner atur di sini nanti (tambah/hapus/ganti bebas).
-// preview = gambar kecil buat picker; url = GIF yang dikirim ke chat.
-const NOBAR_GIFS: { label: string; preview: string; url: string }[] = [
-  { label: "Happy Dance", preview: "https://media.giphy.com/media/JVATITgf6mGibToWNm/giphy-preview.gif", url: "https://media.giphy.com/media/JVATITgf6mGibToWNm/200w.gif" },
-  { label: "Happy Oh Yeah", preview: "https://media.giphy.com/media/bwIxDepWgyjZeIiHIa/giphy-preview.gif", url: "https://media.giphy.com/media/bwIxDepWgyjZeIiHIa/200w.gif" },
-  { label: "I Love You", preview: "https://media.giphy.com/media/7Ef5jd0YtbbVWezflf/giphy-preview.gif", url: "https://media.giphy.com/media/7Ef5jd0YtbbVWezflf/200w.gif" },
-  { label: "Cute", preview: "https://media.giphy.com/media/3KCLypa2m2TTGfr5FM/giphy-preview.gif", url: "https://media.giphy.com/media/3KCLypa2m2TTGfr5FM/200w.gif" },
-  { label: "Party", preview: "https://media.giphy.com/media/PtTbDkv15Zk18O5xfM/giphy-preview.gif", url: "https://media.giphy.com/media/PtTbDkv15Zk18O5xfM/200w.gif" },
-  { label: "Heart Love", preview: "https://media.giphy.com/media/OWGfGtAgRnWo3wLAUA/giphy-preview.gif", url: "https://media.giphy.com/media/OWGfGtAgRnWo3wLAUA/200w.gif" },
-];
 
 const MAX_SEATS = 16;
 
@@ -70,6 +61,16 @@ export default function NobarPanel() {
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [giftMsg, setGiftMsg] = useState("");
   const [giftOrder, setGiftOrder] = useState<{ code: string; label: string } | null>(null);
+  const [giftPayWith, setGiftPayWith] = useState<"coin" | "dana">("coin");
+  const [coins, setCoins] = useState<number | null>(null);
+
+  const loadCoins = useCallback(async () => {
+    try {
+      const res = await authedFetch("/api/wallet");
+      const body = await res.json().catch(() => null);
+      if (res.ok && body && typeof body.balance === "number") setCoins(body.balance);
+    } catch {}
+  }, []);
   const [sendingGift, setSendingGift] = useState(false);
   const [giftFlies, setGiftFlies] = useState<Record<string, { emoji: string; key: string }>>({});
 
@@ -352,6 +353,7 @@ export default function NobarPanel() {
       setGiftMsg("");
       setGiftOrder(null);
       setGiftTab("emoji");
+      void loadCoins();
       if (!productsLoaded) {
         fetch("/api/products")
           .then((r) => r.json())
@@ -362,7 +364,7 @@ export default function NobarPanel() {
           .catch(() => {});
       }
     },
-    [productsLoaded]
+    [productsLoaded, loadCoins]
   );
 
   const handleSendEmojiGift = useCallback(
@@ -399,12 +401,17 @@ export default function NobarPanel() {
         const res = await authedFetch("/api/gifts/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ recipient_id: giftRecipient.user_id, gift_type: "product", product_id: product.id }),
+          body: JSON.stringify({ recipient_id: giftRecipient.user_id, gift_type: "product", product_id: product.id, pay_with: giftPayWith }),
         });
         const body = await res.json().catch(() => null);
         if (!res.ok) throw new Error(body?.error || "Gagal mengirim hadiah produk.");
-        setGiftOrder({ code: body.order_code, label: body.gift_label });
-        setGiftMsg(`Hadiah ${body.gift_label} dibuat untuk ${giftRecipient.name}. Bayar dulu biar hadiahnya terkirim.`);
+        if (body.paid) {
+          setGiftMsg(`Hadiah ${body.gift_label} terkirim ke ${giftRecipient.name}! 🎁`);
+        } else {
+          setGiftOrder({ code: body.order_code, label: body.gift_label });
+          setGiftMsg(`Hadiah ${body.gift_label} dibuat untuk ${giftRecipient.name}. Bayar dulu biar hadiahnya terkirim.`);
+        }
+        await loadCoins();
         await loadRoom();
       } catch (err) {
         setGiftMsg(err instanceof Error ? err.message : "Gagal mengirim hadiah produk.");
@@ -412,7 +419,7 @@ export default function NobarPanel() {
         setSendingGift(false);
       }
     },
-    [giftRecipient, sendingGift, loadRoom]
+    [giftRecipient, sendingGift, loadRoom, giftPayWith, loadCoins]
   );
 
   const handleSendGif = useCallback(
@@ -430,6 +437,7 @@ export default function NobarPanel() {
         if (!res.ok) throw new Error(body?.error || "Gagal mengirim GIF.");
         setShowGifPicker(false);
         setGifLink("");
+        await loadCoins();
         await loadRoom();
       } catch (err) {
         setSendMsg(err instanceof Error ? err.message : "Gagal mengirim GIF.");
@@ -437,7 +445,7 @@ export default function NobarPanel() {
         setSendingGif(false);
       }
     },
-    [sendingGif, loadRoom]
+    [sendingGif, loadRoom, loadCoins]
   );
 
   const handleSend = useCallback(
@@ -640,20 +648,39 @@ export default function NobarPanel() {
               </div>
             ) : (
               <div style={{ marginTop: 12 }}>
+                <div style={{ display: "flex", gap: 8, marginBottom: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  <button type="button" className="btn" style={giftPayWith === "coin" ? undefined : { background: "#fff", color: "#3B2320" }} onClick={() => setGiftPayWith("coin")}>
+                    🪙 Coin{coins !== null ? ` (${coins.toLocaleString("id-ID")})` : ""}
+                  </button>
+                  <button type="button" className="btn" style={giftPayWith === "dana" ? undefined : { background: "#fff", color: "#3B2320" }} onClick={() => setGiftPayWith("dana")}>
+                    💰 DANA
+                  </button>
+                  {giftPayWith === "coin" && coins !== null && coins < 50 ? (
+                    <Link href="/saldo" style={{ fontSize: 13, fontWeight: 700, color: "#DE4A5B" }}>Coin kurang? Isi coin →</Link>
+                  ) : null}
+                </div>
                 {products.length === 0 ? (
                   <p style={{ margin: 0, fontSize: 14 }}>Belum ada produk di toko.</p>
                 ) : (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
-                    {products.map((p) => (
-                      <button key={p.id} type="button" onClick={() => void handleSendProductGift(p)} disabled={sendingGift} className="nobar-gifpick" style={{ textAlign: "left" }}>
-                        {p.image_url ? <img src={p.image_url} alt={p.name} style={{ height: 64, objectFit: "cover" }} /> : null}
-                        <span>{p.name}</span>
-                        <span style={{ color: "#DE4A5B" }}>Rp{Number(p.price).toLocaleString("id-ID")}</span>
-                      </button>
-                    ))}
+                    {products.map((p) => {
+                      const coinPrice = rupiahToCoins(Number(p.price));
+                      const notEnough = giftPayWith === "coin" && coins !== null && coins < coinPrice;
+                      return (
+                        <button key={p.id} type="button" onClick={() => void handleSendProductGift(p)} disabled={sendingGift || notEnough} className="nobar-gifpick" style={{ textAlign: "left" }}>
+                          {p.image_url ? <img src={p.image_url} alt={p.name} style={{ height: 64, objectFit: "cover" }} /> : null}
+                          <span>{p.name}</span>
+                          <span style={{ color: "#DE4A5B" }}>{giftPayWith === "coin" ? `${coinPrice.toLocaleString("id-ID")} 🪙` : `Rp${Number(p.price).toLocaleString("id-ID")}`}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
-                <p style={{ fontSize: 12, color: "#987f87", margin: "8px 0 0" }}>Hadiah produk: kamu bayar dulu, hadiahnya masuk ke profil {giftRecipient.name} setelah dibayar.</p>
+                <p style={{ fontSize: 12, color: "#987f87", margin: "8px 0 0" }}>
+                  {giftPayWith === "coin"
+                    ? `Bayar pakai coin — hadiah langsung terkirim ke profil ${giftRecipient.name}.`
+                    : `Bayar pakai DANA — hadiah masuk ke profil ${giftRecipient.name} setelah dibayar.`}
+                </p>
               </div>
             )}
             {giftMsg ? <p style={{ margin: "12px 0 0", fontSize: 14 }}>{giftMsg}</p> : null}
@@ -691,7 +718,7 @@ export default function NobarPanel() {
                   maxLength={200}
                   style={{ flex: 1 }}
                 />
-                <button className="btn secondary" type="button" onClick={() => setShowGifPicker((v) => !v)} aria-label="Pilih GIF">
+                <button className="btn secondary" type="button" onClick={() => { setShowGifPicker((v) => !v); void loadCoins(); }} aria-label="Pilih GIF">
                   🎞️ GIF
                 </button>
                 <button className="btn" type="submit" disabled={sending || !text.trim()}>
@@ -700,12 +727,15 @@ export default function NobarPanel() {
               </form>
               {showGifPicker ? (
                 <div className="nobar-gifpicker">
-                  <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>Pilih GIF (nanti bisa diatur lagi):</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>
+                    Pilih GIF — GIF berefek 🪙 5 coin (Rp100), sisanya gratis{coins !== null ? ` · Coin kamu: ${coins.toLocaleString("id-ID")} 🪙` : ""}
+                  </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
                     {NOBAR_GIFS.map((g) => (
-                      <button key={g.url} type="button" onClick={() => void handleSendGif(g.url)} disabled={sendingGif} className="nobar-gifpick" title={g.label}>
+                      <button key={g.url} type="button" onClick={() => void handleSendGif(g.url)} disabled={sendingGif || (g.cost > 0 && coins !== null && coins < g.cost)} className="nobar-gifpick" title={g.label}>
                         <img src={g.preview} alt={g.label} />
                         <span>{g.label}</span>
+                        <span style={{ fontSize: 11, fontWeight: 800, color: g.cost > 0 ? "#DE4A5B" : "#2e7d32" }}>{g.cost > 0 ? `🪙 ${g.cost}` : "Gratis"}</span>
                       </button>
                     ))}
                   </div>

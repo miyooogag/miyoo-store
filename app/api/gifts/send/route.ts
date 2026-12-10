@@ -1,15 +1,18 @@
 // API Hadiah — POST: kirim hadiah di room Nobar.
 // Login wajib. Body:
 //   { recipient_id, gift_type: "emoji", gift_key } — gratis, langsung terkirim.
-//   { recipient_id, gift_type: "product", product_id } — dibuatkan pesanan
-//     (bayar via halaman pesanan seperti biasa); hadiah masuk ke profil
-//     penerima setelah pesanan dibayar.
+//   { recipient_id, gift_type: "product", product_id, pay_with?: "dana" | "saldo" }
+//     — pay_with "dana" (default): dibuatkan pesanan, bayar via halaman
+//       pesanan, hadiah masuk ke profil penerima setelah dibayar.
+//     — pay_with "saldo": bayar pakai coin (harga / 20), hadiah LANGSUNG
+//       terkirim + diumumkan di room nobar.
 // Hadiah emoji langsung diumumkan di chat room nobar + penerimanya dapat
 // animasi hadiah terbang di kursinya. Pengirim otomatis ikut gabung room.
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
 import { findEmojiGift } from "@/lib/gifts";
+import { rupiahToCoins } from "@/lib/coins";
 
 function orderCode(): string {
   const d = new Date();
@@ -94,6 +97,8 @@ export async function POST(req: Request) {
   const p = product as { id: string; name: string; price: number };
   const code = orderCode();
   const total = Number(p.price);
+  const payWithSaldo = body?.pay_with === "saldo";
+  const paymentMethod = payWithSaldo ? "saldo" : "dana";
   const { error: orderErr } = await supabase.from("orders").insert({
     order_code: code,
     user_id: user.id,
@@ -101,7 +106,7 @@ export async function POST(req: Request) {
     customer_email: user.email ?? "",
     whatsapp: null,
     total_amount: total,
-    payment_method: "dana",
+    payment_method: paymentMethod,
     payment_status: "pending",
     order_status: "pending_payment",
     gift_recipient_id: recipientId,
@@ -118,7 +123,29 @@ export async function POST(req: Request) {
       unit_price: total,
       line_total: total,
     });
-    await supabase.from("payments").insert({ order_id: (orderRow as { id: string }).id, provider: "dana", status: "pending", amount: total });
+  }
+  if (payWithSaldo) {
+    // Bayar pakai coin: potong dulu (atomik). Gagal -> pesanan dihapus.
+    const coins = rupiahToCoins(total);
+    const { data: spent, error: spendErr } = await supabase.rpc("spend_wallet", {
+      p_user_id: user.id,
+      p_amount: coins,
+      p_type: "gift",
+      p_description: `Hadiah 🛍️ ${p.name} ke ${recipientName}`,
+      p_reference: code,
+    });
+    if (spendErr) return NextResponse.json({ error: spendErr.message }, { status: 500 });
+    if (spent !== true) {
+      if (orderRow) await supabase.from("order_items").delete().eq("order_id", (orderRow as { id: string }).id);
+      await supabase.from("orders").delete().eq("order_code", code);
+      return NextResponse.json({ error: `Coin tidak cukup. Hadiah ini butuh ${coins.toLocaleString("id-ID")} 🪙 — isi coin dulu ya.` }, { status: 400 });
+    }
+    await supabase.from("orders").update({ payment_status: "paid", order_status: "processing" }).eq("order_code", code);
+    await supabase.from("payments").insert({ order_id: (orderRow as { id: string }).id, provider: "saldo", status: "paid", amount: total });
+  } else {
+    if (orderRow) {
+      await supabase.from("payments").insert({ order_id: (orderRow as { id: string }).id, provider: "dana", status: "pending", amount: total });
+    }
   }
   const { error: giftErr } = await supabase.from("gifts").insert({
     sender_id: user.id,
@@ -132,5 +159,14 @@ export async function POST(req: Request) {
     order_code: code,
   });
   if (giftErr) return NextResponse.json({ error: giftErr.message }, { status: 500 });
+  // Hadiah coin langsung lunas -> umumkan di room nobar sekarang juga.
+  if (payWithSaldo) {
+    await supabase.from("nobar_messages").insert({
+      user_id: user.id,
+      name: senderName,
+      message: `mengirim 🛍️ ${p.name} ke ${recipientName} 🎁`,
+    });
+    return NextResponse.json({ ok: true, gift_type: "product", gift_label: `🛍️ ${p.name}`, order_code: code, total, paid: true });
+  }
   return NextResponse.json({ ok: true, gift_type: "product", gift_label: `🛍️ ${p.name}`, order_code: code, total });
 }

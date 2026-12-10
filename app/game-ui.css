@@ -225,3 +225,6 @@ body { padding-bottom: 92px; }
 .nobar-giftbtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: -2px; z-index: 5; border: 1.5px solid #7c5a00; background: #FFD700; border-radius: 999px; width: 22px; height: 22px; font-size: 11px; line-height: 1; cursor: pointer; padding: 0; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .nobar-giftfly { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); font-size: 26px; z-index: 7; filter: drop-shadow(0 0 6px rgba(255,215,0,.9)); animation: nobar-giftpop 3s ease forwards; }
 @keyframes nobar-giftpop { 0% { opacity: 0; transform: translateX(-50%) scale(.3) translateY(14px); } 20% { opacity: 1; transform: translateX(-50%) scale(1.2) translateY(0); } 35% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1) translateY(-10px); } }
+
+/* ---------- Saldo Coin ---------- */
+.coin-chip { display: inline-flex; align-items: center; gap: 4px; background: #FFD700; color: #3B2320; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 6px 10px; text-decoration: none; white-space: nowrap; flex: none; box-shadow: 0 1px 4px rgba(0,0,0,.3); }

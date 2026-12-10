@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
 import { notifyOwner } from "@/lib/owner-notify";
+import { rupiahToCoins } from "@/lib/coins";
 import { z } from "zod";
 
 const itemSchema = z.object({ product_id: z.string().uuid(), qty: z.coerce.number().int().min(1).max(99).default(1) });
@@ -14,7 +15,7 @@ const jsonSchema = z.object({
   customer_name: z.string().min(2),
   customer_email: z.string().email(),
   whatsapp: z.string().optional(),
-  payment_method: z.enum(["dana"]),
+  payment_method: z.enum(["dana", "saldo"]),
   guest_id: z.string().max(100).optional(),
 });
 // Jalur lama (form-data satu produk) dipertahankan untuk kompatibilitas.
@@ -23,7 +24,7 @@ const formSchema = z.object({
   customer_name: z.string().min(2),
   customer_email: z.string().email(),
   whatsapp: z.string().optional(),
-  payment_method: z.enum(["dana"]),
+  payment_method: z.enum(["dana", "saldo"]),
   qty: z.coerce.number().int().min(1).optional().default(1),
   user_id: z.string().uuid().optional(),
   guest_id: z.string().max(100).optional(),
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     let customer_name: string;
     let customer_email: string;
     let whatsapp: string | undefined;
-    let payment_method: "dana";
+    let payment_method: "dana" | "saldo";
     let guest_id: string | undefined;
     let claimedUserId: string | undefined;
 
@@ -102,7 +103,32 @@ export async function POST(req: Request) {
       lines.map((l) => ({ order_id: order.id, ...l }))
     );
     if (itemError) throw itemError;
-    await db.from("payments").insert({ order_id: order.id, provider: payment_method, status: "pending", amount: total });
+    // Bayar pakai coin: potong saldo dulu (atomik). Gagal -> pesanan dihapus.
+    let paymentStatus = "pending";
+    if (payment_method === "saldo") {
+      if (!finalUserId) {
+        await db.from("order_items").delete().eq("order_id", order.id);
+        await db.from("orders").delete().eq("id", order.id);
+        return NextResponse.json({ error: "Login dulu untuk bayar pakai coin." }, { status: 401 });
+      }
+      const coins = rupiahToCoins(total);
+      const { data: spent, error: spendErr } = await db.rpc("spend_wallet", {
+        p_user_id: finalUserId,
+        p_amount: coins,
+        p_type: "purchase",
+        p_description: `Beli ${lines.map((l) => l.product_name).join(", ")}`,
+        p_reference: orderCode,
+      });
+      if (spendErr) throw spendErr;
+      if (spent !== true) {
+        await db.from("order_items").delete().eq("order_id", order.id);
+        await db.from("orders").delete().eq("id", order.id);
+        return NextResponse.json({ error: `Coin tidak cukup. Total ${coins.toLocaleString("id-ID")} 🪙 — isi coin dulu ya.` }, { status: 400 });
+      }
+      paymentStatus = "paid";
+      await db.from("orders").update({ payment_status: "paid", order_status: "processing" }).eq("id", order.id);
+    }
+    await db.from("payments").insert({ order_id: order.id, provider: payment_method, status: paymentStatus, amount: total });
 
     // Beri tahu owner (lonceng dashboard): ada pesanan baru.
     // Best-effort: notifikasi TIDAK BOLEH menggagalkan pesanan yang sudah

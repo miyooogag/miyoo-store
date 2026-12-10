@@ -21,6 +21,7 @@ function HeaderInner() {
   const [count, setCount] = useState(0);
   const [profile, setProfile] = useState<HeaderProfile | null>(null);
   const [hasBorder, setHasBorder] = useState(false);
+  const [coins, setCoins] = useState<number | null>(null);
   useEffect(() => {
     const refresh = () => setCount(cartCount());
     refresh();
@@ -31,11 +32,14 @@ function HeaderInner() {
     async function loadProfile() {
       const { data } = await supabaseBrowser.auth.getUser();
       const user = data.user;
-      if (!user) { setProfile(null); setHasBorder(false); return; }
+      if (!user) { setProfile(null); setHasBorder(false); setCoins(null); return; }
       setProfile({
         name: (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "Pembeli",
         avatar: (user.user_metadata?.avatar_url as string) || null,
       });
+      authedFetch("/api/wallet").then((r) => r.json().catch(() => null)).then((w) => {
+        if (w && typeof w.balance === "number") setCoins(w.balance);
+      }).catch(() => {});
       authedFetch("/api/border").then((r) => r.json().catch(() => null)).then((b) => {
         if (b && typeof b.hasBorder === "boolean") setHasBorder(b.hasBorder);
       }).catch(() => {});
@@ -69,6 +73,11 @@ function HeaderInner() {
         </form>
         {/* Lonceng di luar nav supaya tetap kelihatan di HP (nav atas disembunyikan di HP). */}
         <NotificationBell />
+        {profile && coins !== null ? (
+          <Link href="/saldo" className="coin-chip" title="Saldo coin — ketuk untuk isi coin">
+            🪙 {coins.toLocaleString("id-ID")}
+          </Link>
+        ) : null}
         <nav className="site-nav" aria-label="Navigasi utama">
           <Link href="/">Beranda</Link>
           <Link href="/#products">Katalog</Link>
