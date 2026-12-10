@@ -842,7 +842,7 @@ export default function NobarPanel() {
             </p>
           )}
           {sendMsg ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>{sendMsg}</p> : null}
-          <p style={{ margin: "10px 0 0", fontSize: 12, color: "#987f87" }}>Pesan di room nobar otomatis terhapus setelah 3 jam.</p>
+          <p style={{ margin: "10px 0 0", fontSize: 12, color: "#987f87" }}>Pesan di room nobar otomatis terhapus setelah 1 menit.</p>
         </div>
       </main>
     </>

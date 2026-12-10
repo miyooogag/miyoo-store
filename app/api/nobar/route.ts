@@ -1,5 +1,5 @@
 // API Nobar — GET: status room + kursi (penonton aktif) + pesan chat + karakterku.
-// Membersihkan pesan > 3 jam dan penonton yang > 60 detik tanpa heartbeat.
+// Membersihkan pesan > 1 menit dan penonton yang > 60 detik tanpa heartbeat.
 // recent_gifts: hadiah emoji 60 detik terakhir (untuk animasi hadiah terbang).
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
@@ -11,7 +11,7 @@ const MAX_SEATS = 16;
 
 export async function GET(req: Request) {
   const supabase = adminSupabase();
-  const cutoffMsg = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+  const cutoffMsg = new Date(Date.now() - 60 * 1000).toISOString();
   await supabase.from("nobar_messages").delete().lt("created_at", cutoffMsg);
   const cutoffPresence = new Date(Date.now() - 60 * 1000).toISOString();
   await supabase.from("nobar_presence").delete().lt("last_seen", cutoffPresence);
