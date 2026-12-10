@@ -547,13 +547,11 @@ export default function NobarPanel() {
                 <img src={myChar.url} alt={`Karakter #${myChar.idx}`} style={{ width: 56, imageRendering: "pixelated" }} />
               ) : null}
               <div style={{ flex: 1, minWidth: 160 }}>
-                <div style={{ fontWeight: 800 }}>{me?.isOwner ? "Karakter khusus owner" : myChar ? `Karaktermu #${myChar.idx}` : "Kamu belum punya karakter"}</div>
+                <div style={{ fontWeight: 800 }}>{myChar ? (me?.isOwner ? "Karaktermu" : `Karaktermu #${myChar.idx}`) : "Kamu belum punya karakter"}</div>
                 <div style={{ fontSize: 13, color: "#6b4a45" }}>
-                  {me?.isOwner
-                    ? "Rambut merah + kacamata — cuma kamu yang punya, tidak bisa di-gacha."
-                    : joined
-                      ? "Kamu sudah duduk di kursi bioskop ✓"
-                      : "Gabung nobar buat duduk di kursi — karakter di-roll gratis dari 49 karakter pixel."}
+                  {joined
+                    ? "Kamu sudah duduk di kursi bioskop ✓"
+                    : "Gabung nobar buat duduk di kursi — karakter di-roll gratis dari 49 karakter pixel."}
                 </div>
                 {gachaMsg ? <div style={{ fontSize: 13, marginTop: 4 }}>{gachaMsg}</div> : null}
               </div>
