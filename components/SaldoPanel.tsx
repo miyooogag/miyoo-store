@@ -22,6 +22,7 @@ function fmtDate(iso: string): string {
 function topupStatusLabel(s: string): string {
   if (s === "paid") return "✅ Disetujui";
   if (s === "failed") return "❌ Ditolak";
+  if (s === "cancelled") return "🚫 Dibatalkan";
   if (s === "waiting_verification") return "⏳ Menunggu verifikasi";
   return "⏳ Menunggu bukti";
 }
@@ -39,6 +40,8 @@ export default function SaldoPanel() {
   const [proofFile, setProofFile] = useState<Record<string, File | null>>({});
   const [proofMsg, setProofMsg] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [cancelling, setCancelling] = useState<Record<string, boolean>>({});
+  const [cancelMsg, setCancelMsg] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -110,6 +113,23 @@ export default function SaldoPanel() {
     }
   }
 
+  async function cancelTopup(topupId: string) {
+    if (!window.confirm("Batalkan top-up ini? Coin tidak akan masuk dan permintaanmu tidak diteruskan ke owner.")) return;
+    setCancelling((p) => ({ ...p, [topupId]: true }));
+    setCancelMsg("");
+    try {
+      const res = await authedFetch(`/api/wallet/topup/${topupId}/cancel`, { method: "POST" });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error || "Gagal membatalkan top-up.");
+      setCancelMsg("Top-up dibatalkan.");
+      await load();
+    } catch (err) {
+      setCancelMsg(err instanceof Error ? err.message : "Gagal membatalkan top-up.");
+    } finally {
+      setCancelling((p) => ({ ...p, [topupId]: false }));
+    }
+  }
+
   if (loading) return <p>Memuat saldo…</p>;
   if (error) return <p>{error} <button className="btn" type="button" onClick={() => void load()}>Coba lagi</button></p>;
 
@@ -165,6 +185,7 @@ export default function SaldoPanel() {
           <p style={{ margin: "0 0 10px", fontSize: 14 }}>Status: {topupStatusLabel(pendingTopup.payment_status)}</p>
           <img src="/dana-qr-card.png" alt="QR DANA" style={{ width: 220, borderRadius: 12, border: "2px solid #F2D7DD" }} />
           <p style={{ fontSize: 13, color: "#987f87" }}>Scan QR DANA di atas, bayar tepat Rp{Number(pendingTopup.amount).toLocaleString("id-ID")}, lalu upload bukti transfernya.</p>
+          <p style={{ fontSize: 13, color: "#987f87" }}>Permintaanmu dikirim ke owner sekitar 1 menit setelah bukti diunggah — sebelum itu kamu masih bisa membatalkannya.</p>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>
             Foto bukti transfer (gambar, maks 5 MB)
             <input
@@ -174,10 +195,16 @@ export default function SaldoPanel() {
               onChange={(e) => setProofFile((p) => ({ ...p, [pendingTopup.id]: e.target.files?.[0] ?? null }))}
             />
           </label>
-          <button className="btn" type="button" disabled={!proofFile[pendingTopup.id] || uploading[pendingTopup.id]} onClick={() => void uploadProof(pendingTopup.id)} style={{ marginTop: 10 }}>
-            {uploading[pendingTopup.id] ? "Mengunggah…" : "Kirim bukti pembayaran"}
-          </button>
+          <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+            <button className="btn" type="button" disabled={!proofFile[pendingTopup.id] || uploading[pendingTopup.id]} onClick={() => void uploadProof(pendingTopup.id)}>
+              {uploading[pendingTopup.id] ? "Mengunggah…" : "Kirim bukti pembayaran"}
+            </button>
+            <button className="btn secondary" type="button" disabled={cancelling[pendingTopup.id]} onClick={() => void cancelTopup(pendingTopup.id)}>
+              {cancelling[pendingTopup.id] ? "…" : "🚫 Batalkan top-up"}
+            </button>
+          </div>
           {proofMsg[pendingTopup.id] ? <p style={{ fontSize: 13 }}>{proofMsg[pendingTopup.id]}</p> : null}
+          {cancelMsg ? <p style={{ fontSize: 13 }}>{cancelMsg}</p> : null}
         </div>
       ) : null}
 
@@ -188,12 +215,17 @@ export default function SaldoPanel() {
           <p style={{ margin: 0, fontSize: 14 }}>Belum ada top-up.</p>
         ) : (
           topups.map((t) => (
-            <div key={t.id} style={{ display: "flex", gap: 8, padding: "8px 0", borderTop: "1px dashed #e8d5c0", fontSize: 14 }}>
+            <div key={t.id} style={{ display: "flex", gap: 8, padding: "8px 0", borderTop: "1px dashed #e8d5c0", fontSize: 14, alignItems: "center" }}>
               <div style={{ flex: 1 }}>
                 <b>Rp{Number(t.amount).toLocaleString("id-ID")}</b> = {Math.floor(Number(t.amount) / COIN_RATE)} 🪙
                 <div style={{ fontSize: 12, color: "#987f87" }}>{fmtDate(t.created_at)}</div>
               </div>
               <span style={{ fontSize: 12, fontWeight: 700 }}>{topupStatusLabel(t.payment_status)}</span>
+              {(t.payment_status === "pending" || t.payment_status === "waiting_verification") && t.id !== pendingTopup?.id ? (
+                <button type="button" className="btn secondary" disabled={cancelling[t.id]} onClick={() => void cancelTopup(t.id)} style={{ fontSize: 12, padding: "6px 10px" }}>
+                  Batalkan
+                </button>
+              ) : null}
             </div>
           ))
         )}

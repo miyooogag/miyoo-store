@@ -4,7 +4,6 @@
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
-import { notifyOwner } from "@/lib/owner-notify";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -27,6 +26,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if ((topup as { payment_status: string }).payment_status === "failed") {
       return NextResponse.json({ error: "Top-up ini sudah ditolak." }, { status: 400 });
     }
+    if ((topup as { payment_status: string }).payment_status === "cancelled") {
+      return NextResponse.json({ error: "Top-up ini sudah dibatalkan." }, { status: 400 });
+    }
     const form = await req.formData();
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) return NextResponse.json({ error: "File bukti wajib diisi." }, { status: 400 });
@@ -38,17 +40,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (upErr) return NextResponse.json({ error: "Gagal mengunggah bukti." }, { status: 500 });
     const { error: updErr } = await db
       .from("topups")
-      .update({ payment_status: "waiting_verification", payment_proof_path: path })
+      .update({ payment_status: "waiting_verification", payment_proof_path: path, submitted_at: new Date().toISOString() })
       .eq("id", id);
     if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 });
-    try {
-      await notifyOwner({
-        type: "proof",
-        title: "Bukti top-up masuk",
-        body: `Top-up Rp${Number((topup as { amount: number }).amount).toLocaleString("id-ID")} menunggu verifikasi.`,
-        link: "/owner",
-      });
-    } catch {}
+    // Sengaja TIDAK langsung notify owner: permintaan baru dikirim ke owner
+    // sekitar 1 menit setelah bukti diunggah (GET /api/owner/topups yang
+    // mengirim notifikasinya secara malas), supaya pembeli sempat membatalkan.
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error(e);

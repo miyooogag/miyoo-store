@@ -7,16 +7,19 @@ import { authedFetch } from "@/lib/auth-fetch";
 import { COIN_RATE } from "@/lib/coins";
 
 type Topup = { id: string; user_id: string; customer_name: string; customer_email: string; amount: number; payment_status: string; payment_proof_path: string | null; created_at: string };
+type DanaNotif = { id: string; amount: number | null; raw_text: string; title: string; matched_topup_id: string | null; received_at: string; matched_topup: { customer_name: string; payment_status: string; created_at: string } | null };
 
 function statusLabel(s: string): string {
   if (s === "paid") return "✅ Disetujui";
   if (s === "failed") return "❌ Ditolak";
+  if (s === "cancelled") return "🚫 Dibatalkan pembeli";
   if (s === "waiting_verification") return "⏳ Menunggu verifikasi";
   return "⏳ Menunggu bukti";
 }
 
 export default function TopupApprovals() {
   const [topups, setTopups] = useState<Topup[]>([]);
+  const [danaNotifs, setDanaNotifs] = useState<DanaNotif[]>([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
   const [proofUrl, setProofUrl] = useState<Record<string, string>>({});
@@ -34,10 +37,18 @@ export default function TopupApprovals() {
     } finally {
       setLoading(false);
     }
+    try {
+      const res = await authedFetch("/api/owner/dana-notifications");
+      const body = await res.json().catch(() => null);
+      if (res.ok) setDanaNotifs((body.notifications ?? []) as DanaNotif[]);
+    } catch {}
   }, []);
 
   useEffect(() => {
     void load();
+    // Refresh berkala supaya top-up yang lewat jeda 1 menit muncul sendiri.
+    const t = window.setInterval(() => void load(), 30000);
+    return () => window.clearInterval(t);
   }, [load]);
 
   async function viewProof(t: Topup) {
@@ -73,6 +84,10 @@ export default function TopupApprovals() {
 
   const pending = topups.filter((t) => t.payment_status === "waiting_verification");
   const rest = topups.filter((t) => t.payment_status !== "waiting_verification");
+  const danaByTopup = new Map<string, DanaNotif>();
+  for (const n of danaNotifs) {
+    if (n.matched_topup_id && !danaByTopup.has(n.matched_topup_id)) danaByTopup.set(n.matched_topup_id, n);
+  }
 
   if (loading) return <p>Memuat top-up…</p>;
 
@@ -80,6 +95,9 @@ export default function TopupApprovals() {
     <div>
       <p style={{ margin: "0 0 10px", fontSize: 14 }}>
         {pending.length === 0 ? "Tidak ada top-up yang menunggu verifikasi." : `${pending.length} top-up menunggu verifikasi.`}
+      </p>
+      <p style={{ margin: "0 0 10px", fontSize: 12, color: "#64748B" }}>
+        Top-up baru muncul di sini sekitar 1 menit setelah pembeli mengunggah bukti — pembeli masih bisa membatalkannya sebelum itu.
       </p>
       {msg ? <p style={{ fontSize: 14 }}>{msg}</p> : null}
       {[...pending, ...rest].map((t) => (
@@ -92,6 +110,11 @@ export default function TopupApprovals() {
             </div>
             <span style={{ fontSize: 13, fontWeight: 700 }}>{statusLabel(t.payment_status)}</span>
           </div>
+          {danaByTopup.get(t.id) ? (
+            <div style={{ marginTop: 8, background: "#F0FDF4", border: "1px solid #BBF7D0", color: "#166534", borderRadius: 8, padding: "6px 10px", fontSize: 13, fontWeight: 700 }}>
+              💰 DANA masuk Rp{Number(danaByTopup.get(t.id)?.amount ?? t.amount).toLocaleString("id-ID")} — {new Date(danaByTopup.get(t.id)?.received_at ?? t.created_at).toLocaleString("id-ID")}. Cocok dengan top-up ini, cek buktinya lalu setujui.
+            </div>
+          ) : null}
           {t.payment_proof_path ? (
             <div style={{ marginTop: 8 }}>
               <button type="button" onClick={() => void viewProof(t)} style={{ background: "#EEF2FF", color: "#4F46E5", border: "none", borderRadius: 8, padding: "6px 10px", cursor: "pointer", fontWeight: 700 }}>

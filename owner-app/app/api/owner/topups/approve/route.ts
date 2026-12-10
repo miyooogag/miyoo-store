@@ -23,6 +23,15 @@ export async function POST(req: Request) {
   const t = topup as { id: string; user_id: string; amount: number; payment_status: string };
   if (t.payment_status === "paid") return NextResponse.json({ error: "Top-up ini sudah disetujui." }, { status: 400 });
   if (t.payment_status === "failed") return NextResponse.json({ error: "Top-up ini sudah ditolak." }, { status: 400 });
+  if (t.payment_status === "cancelled") return NextResponse.json({ error: "Top-up ini sudah dibatalkan pembeli." }, { status: 400 });
+  if (t.payment_status === "waiting_verification") {
+    // Jeda ~1 menit sejak bukti diunggah sebelum owner boleh memutuskan.
+    const { data: when } = await db.from("topups").select("submitted_at,created_at").eq("id", t.id).single();
+    const since = new Date(((when as { submitted_at: string | null; created_at: string } | null)?.submitted_at ?? (when as { created_at: string } | null)?.created_at ?? new Date().toISOString())).getTime();
+    if (Date.now() - since < 60 * 1000) {
+      return NextResponse.json({ error: "Top-up ini baru masuk, tunggu sebentar sebelum diputuskan." }, { status: 400 });
+    }
+  }
   if (approve) {
     // Coin yang masuk = rupiah top-up / 20 (1 coin = Rp20).
     const coins = Math.floor(Number(t.amount) / COIN_RATE);
