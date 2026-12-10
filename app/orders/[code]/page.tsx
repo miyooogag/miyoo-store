@@ -3,7 +3,6 @@
 import Header from "@/components/Header";
 import CompletionCelebration from "@/components/CompletionCelebration";
 import CompleteOrderButton from "@/components/CompleteOrderButton";
-import { buildWaOrderUrl } from "@/lib/wa-order";
 import ProofUpload from "@/components/ProofUpload";
 import DanaPayBox from "@/components/DanaPayBox";
 import { adminSupabase } from "@/lib/supabase";
@@ -51,7 +50,7 @@ export default async function OrderPage({ params }: { params: Promise<{ code: st
           ? "Pembayaran sudah diterima. Pesanan sedang disiapkan owner."
           : order.payment_status === "waiting_verification"
             ? "Bukti pembayaranmu sudah diunggah dan sedang diverifikasi owner."
-            : "Pesananmu sudah dibuat. Kirim pesanan ini ke WhatsApp owner lewat tombol hijau di bawah — owner akan bantu proses pembayarannya.";
+            : "Silakan selesaikan pembayaranmu, lalu upload buktinya di bawah. Setelah diverifikasi, owner akan memproses pesananmu.";
   const statusBackground = isCancelled || isRejected ? "#fde8e8" : isCompleted ? "#dcfce7" : isPaid ? "#dbeafe" : "#fef3c7";
   const statusColor = isCancelled || isRejected ? "#991b1b" : isCompleted ? "#166534" : isPaid ? "#1e40af" : "#92400e";
 
@@ -86,15 +85,6 @@ export default async function OrderPage({ params }: { params: Promise<{ code: st
           <p style={{ margin: "8px 0 0" }}>{statusMessage}</p>
           <p style={{ margin: "8px 0 0", fontSize: 13 }}>Pembayaran: {paymentStatusLabel(order.payment_status)}</p>
         </div>
-
-        {!isCompleted && !isCancelled && !isRejected ? (
-          <div style={{ marginTop: 16 }}>
-            <a href={buildWaOrderUrl({ order_code: order.order_code, customer_name: order.customer_name, customer_email: order.customer_email, whatsapp: order.whatsapp, total_amount: Number(order.total_amount), payment_method: order.payment_method }, itemList)} target="_blank" rel="noreferrer" className="btn" style={{ background: "#25D366", color: "#fff", textDecoration: "none", display: "block", textAlign: "center", padding: "12px" }}>
-              💬 Kirim Pesanan ke WhatsApp Owner
-            </a>
-            <p style={{ fontSize: 13, margin: "8px 0 0", textAlign: "center" }}>Pesanan langsung masuk ke WA owner dengan format rapi — owner akan bantu proses pembayarannya.</p>
-          </div>
-        ) : null}
 
         <CompleteOrderButton code={order.order_code} orderStatus={order.order_status} buyerCompleted={Boolean((order as { buyer_completed?: boolean }).buyer_completed)} ownerCompleted={Boolean((order as { owner_completed?: boolean }).owner_completed)} />
 
