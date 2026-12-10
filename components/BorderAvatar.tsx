@@ -32,7 +32,9 @@ export default function BorderAvatar({
           alt={name}
           style={{
             position: "absolute",
-            width: hasBorder ? "59%" : "100%",
+            // Foto 65% dari lebar frame: tepinya masuk ke bawah hiasan frame
+            // (lubang frame ~58%), jadi foto duduk PAS di bingkai, tidak ngambang.
+            width: hasBorder ? "65%" : "100%",
             aspectRatio: "1",
             borderRadius: "50%",
             left: "50%",
@@ -47,7 +49,7 @@ export default function BorderAvatar({
         <span
           style={{
             position: "absolute",
-            width: hasBorder ? "59%" : "100%",
+            width: hasBorder ? "65%" : "100%",
             aspectRatio: "1",
             borderRadius: "50%",
             left: "50%",
@@ -59,7 +61,7 @@ export default function BorderAvatar({
             alignItems: "center",
             justifyContent: "center",
             fontWeight: 800,
-            fontSize: Math.max(10, (hasBorder ? size * 0.59 : size) * 0.42),
+            fontSize: Math.max(10, (hasBorder ? size * 0.65 : size) * 0.42),
             border: hasBorder ? undefined : "2px solid #f7afcb",
           }}
         >
