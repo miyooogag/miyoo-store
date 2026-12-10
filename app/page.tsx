@@ -2,6 +2,7 @@
 // Filter kategori + pencarian (?q=) berjalan di klien (komponen Catalog).
 import Header from "@/components/Header";
 import GameHero from "@/components/GameHero";
+import PublicChatTicker from "@/components/PublicChatTicker";
 import PremiumTerms from "@/components/PremiumTerms";
 import Catalog from "@/components/Catalog";
 import TestimonialsSection from "@/components/TestimonialsSection";
@@ -37,6 +38,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
             <span style={{ display: "block", fontSize: 14, marginTop: 4, opacity: 0.95 }}>Obrolan lewat gaya banner ungu, cuma buat pemilik border + owner. Belanja 10x lalu klaim bordernya di profil →</span>
           </Link>
         </section>
+        <PublicChatTicker />
         <section className="container" id="products" style={{ padding: "32px 0 40px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 8 }}>
             <div>

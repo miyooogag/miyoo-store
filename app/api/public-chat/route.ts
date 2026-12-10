@@ -7,6 +7,9 @@ import { getAuthUser, getOwnerUser } from "@/lib/auth-server";
 
 export async function GET() {
   const supabase = adminSupabase();
+  // Riwayat chat publik otomatis terhapus setelah 3 jam.
+  const cutoff = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+  await supabase.from("public_chat_messages").delete().lt("created_at", cutoff);
   const { data, error } = await supabase
     .from("public_chat_messages")
     .select("id,user_id,name,message,is_owner,created_at")

@@ -101,7 +101,7 @@ export default function PublicChatPanel() {
         <span className="pill">CHAT PUBLIK</span>
         <h1 style={{ fontSize: 30, margin: "9px 0 4px" }}>Chat Publik Eksklusif</h1>
         <p style={{ margin: "0 0 16px", color: "#6b4a45" }}>
-          Obrolan khusus pemilik border avatar eksklusif dan owner. Pesan cuma lewat — tidak bisa dibalas, jejak ungunya tertinggal sebentar lalu hilang.
+          Obrolan khusus pemilik border avatar eksklusif dan owner. Pesan cuma lewat — tidak bisa dibalas, jejak ungunya tertinggal sebentar lalu hilang. Riwayat pesan otomatis terhapus setelah 3 jam.
         </p>
 
         {loadError ? (
