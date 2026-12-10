@@ -5,7 +5,7 @@
 "use client";
 import { useState } from "react";
 
-export default function DanaPayBox({ amount, danaNumber, danaName }: { amount: number; danaNumber: string; danaName: string }) {
+export default function DanaPayBox({ amount, danaNumber = "", danaName = "" }: { amount: number; danaNumber?: string; danaName?: string }) {
   const [qrOk, setQrOk] = useState(true);
   const [copied, setCopied] = useState("");
   async function copy(text: string, key: string) {
@@ -29,10 +29,11 @@ export default function DanaPayBox({ amount, danaNumber, danaName }: { amount: n
         <>
           <img src="/dana-qr-card.png" alt="Kartu QR DANA MIYOO STORE" onError={() => setQrOk(false)} style={{ width: "100%", maxWidth: 440, height: "auto", background: "#fff", borderRadius: 12, padding: 8 }} />
           <p style={{ fontSize: 12, margin: "10px 0 0", color: "#987f87" }}>
-            Scan QR ini di aplikasi DANA, lalu ketik jumlah di atas. a.n. {danaName} ({danaNumber}).
+            Scan QR ini di aplikasi DANA, lalu ketik jumlah di atas.
+            {danaName || danaNumber ? <> a.n. {danaName}{danaName && danaNumber ? " " : ""}{danaNumber ? `(${danaNumber})` : ""}.</> : null}
           </p>
         </>
-      ) : (
+      ) : danaNumber ? (
         <>
           <p style={{ margin: "0 0 4px", fontSize: 20, fontWeight: 800 }}>{danaNumber}</p>
           <p style={{ margin: "0 0 12px" }}>a.n. {danaName}</p>
@@ -48,6 +49,8 @@ export default function DanaPayBox({ amount, danaNumber, danaName }: { amount: n
             Buka aplikasi DANA → Kirim Uang → tempel nomor &amp; jumlah di atas. Setelah bayar, upload bukti di bawah.
           </p>
         </>
+      ) : (
+        <p style={{ margin: 0 }}>QR belum bisa dimuat. Silakan <strong>hubungi owner lewat chat</strong> untuk instruksi pembayaran.</p>
       )}
     </div>
   );

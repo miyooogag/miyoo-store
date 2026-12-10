@@ -12,9 +12,6 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-const DANA_CONFIGURED =
-  !!process.env.DANA_NUMBER && !!process.env.DANA_ACCOUNT_NAME;
-
 export default async function OrderPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const { data: order } = await adminSupabase()
@@ -129,15 +126,11 @@ export default async function OrderPage({ params }: { params: Promise<{ code: st
         <p>Metode: DANA</p>
 
         <h2 style={{ marginTop: 24 }}>Pembayaran manual — DANA</h2>
-        {DANA_CONFIGURED ? (
-          <DanaPayBox
-            amount={Number(order.total_amount)}
-            danaNumber={process.env.DANA_NUMBER as string}
-            danaName={process.env.DANA_ACCOUNT_NAME as string}
-          />
-        ) : (
-          <p>Detail DANA belum diisi owner. Silakan <strong>hubungi owner lewat chat</strong> untuk instruksi pembayaran.</p>
-        )}
+        <DanaPayBox
+          amount={Number(order.total_amount)}
+          danaNumber={process.env.DANA_NUMBER ?? ""}
+          danaName={process.env.DANA_ACCOUNT_NAME ?? ""}
+        />
 
         {!isCompleted && !isCancelled && !isRejected ? (
           <ProofUpload code={order.order_code} hasProof={!!order.payment_proof_path} paymentStatus={order.payment_status} />
