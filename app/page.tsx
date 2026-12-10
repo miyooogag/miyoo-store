@@ -2,6 +2,7 @@
 // Filter kategori + pencarian (?q=) berjalan di klien (komponen Catalog).
 import Header from "@/components/Header";
 import GameHero from "@/components/GameHero";
+import PremiumTerms from "@/components/PremiumTerms";
 import Catalog from "@/components/Catalog";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "@/lib/types";
@@ -19,6 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
         <div className="container" style={{ paddingTop: 24 }}>
           <GameHero />
         </div>
+        <PremiumTerms />
         <section className="container" id="products" style={{ padding: "32px 0 40px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 8 }}>
             <div>
