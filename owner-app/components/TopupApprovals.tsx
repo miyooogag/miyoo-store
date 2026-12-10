@@ -97,7 +97,7 @@ export default function TopupApprovals() {
         {pending.length === 0 ? "Tidak ada top-up yang menunggu verifikasi." : `${pending.length} top-up menunggu verifikasi.`}
       </p>
       <p style={{ margin: "0 0 10px", fontSize: 12, color: "#64748B" }}>
-        Top-up baru muncul di sini sekitar 1 menit setelah pembeli mengunggah bukti — pembeli masih bisa membatalkannya sebelum itu.
+        Top-up baru muncul di sini sekitar 1 menit setelah pembeli mengunggah bukti — pembeli masih bisa membatalkannya sebelum itu. Kalau notifikasi DANA cocok dan bukti sudah ada, top-up disetujui otomatis dan langsung masuk riwayat sebagai paid.
       </p>
       {msg ? <p style={{ fontSize: 14 }}>{msg}</p> : null}
       {[...pending, ...rest].map((t) => (

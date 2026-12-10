@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
+import { tryAutoApproveTopup } from "@/lib/auto-approve-topup";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -46,7 +47,33 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Sengaja TIDAK langsung notify owner: permintaan baru dikirim ke owner
     // sekitar 1 menit setelah bukti diunggah (GET /api/owner/topups yang
     // mengirim notifikasinya secara malas), supaya pembeli sempat membatalkan.
-    return NextResponse.json({ ok: true });
+    // TAPI kalau notifikasi DANA yang cocok sudah masuk duluan, coin langsung
+    // diisi otomatis (bukti + notifikasi cocok). Gagal auto-approve tidak
+    // menggagalkan upload bukti — owner tetap bisa menyetujui manual.
+    let autoApproved = false;
+    let autoCoins = 0;
+    try {
+      const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+      const { data: notif } = await db
+        .from("dana_notifications")
+        .select("id,matched_topup_id")
+        .eq("amount", (topup as { amount: number }).amount)
+        .gte("received_at", since)
+        .order("received_at", { ascending: false });
+      const list = (notif ?? []) as { id: string; matched_topup_id: string | null }[];
+      const mine = list.find((n) => n.matched_topup_id === id);
+      const unmatched = list.filter((n) => n.matched_topup_id === null);
+      if (!mine && unmatched.length === 1) {
+        // Klaim satu-satunya notifikasi yang belum tercocokkan ini.
+        await db.from("dana_notifications").update({ matched_topup_id: id }).eq("id", unmatched[0].id).is("matched_topup_id", null);
+      }
+      if (mine || unmatched.length === 1) {
+        const r = await tryAutoApproveTopup(id);
+        autoApproved = r.approved;
+        autoCoins = r.coins ?? 0;
+      }
+    } catch {}
+    return NextResponse.json({ ok: true, auto_approved: autoApproved, coins: autoCoins });
   } catch (e) {
     console.error(e);
     return NextResponse.json({ error: "Gagal mengunggah bukti top-up." }, { status: 500 });

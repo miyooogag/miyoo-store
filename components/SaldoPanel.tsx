@@ -103,7 +103,7 @@ export default function SaldoPanel() {
       const res = await authedFetch(`/api/wallet/topup/${topupId}/proof`, { method: "POST", body: form });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(body?.error || "Gagal mengunggah bukti.");
-      setProofMsg((p) => ({ ...p, [topupId]: "Bukti terkirim! Menunggu verifikasi owner." }));
+      setProofMsg((p) => ({ ...p, [topupId]: body?.auto_approved ? `Bukti terkirim! Coin ${Number(body?.coins ?? 0).toLocaleString("id-ID")} sudah masuk otomatis 🎉` : "Bukti terkirim! Menunggu verifikasi owner." }));
       setProofFile((p) => ({ ...p, [topupId]: null }));
       await load();
     } catch (err) {
@@ -185,7 +185,7 @@ export default function SaldoPanel() {
           <p style={{ margin: "0 0 10px", fontSize: 14 }}>Status: {topupStatusLabel(pendingTopup.payment_status)}</p>
           <img src="/dana-qr-card.png" alt="QR DANA" style={{ width: 220, borderRadius: 12, border: "2px solid #F2D7DD" }} />
           <p style={{ fontSize: 13, color: "#987f87" }}>Scan QR DANA di atas, bayar tepat Rp{Number(pendingTopup.amount).toLocaleString("id-ID")}, lalu upload bukti transfernya.</p>
-          <p style={{ fontSize: 13, color: "#987f87" }}>Permintaanmu dikirim ke owner sekitar 1 menit setelah bukti diunggah — sebelum itu kamu masih bisa membatalkannya.</p>
+          <p style={{ fontSize: 13, color: "#987f87" }}>Kalau notifikasi DANA sudah masuk dan bukti sudah diunggah, coin langsung masuk otomatis. Kalau belum cocok, permintaanmu dikirim ke owner sekitar 1 menit setelah bukti diunggah — sebelum itu kamu masih bisa membatalkannya.</p>
           <label style={{ display: "grid", gap: 6, fontSize: 13 }}>
             Foto bukti transfer (gambar, maks 5 MB)
             <input

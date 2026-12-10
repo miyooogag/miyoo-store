@@ -1,11 +1,14 @@
 // Webhook DANA masuk — POST /api/dana-notify: menerima notifikasi transfer
 // DANA yang diteruskan aplikasi "Miyoo DANA Notif" di HP owner.
-// Aman: webhook ini TIDAK PERNAH mengisi coin — ia hanya mencatat
-// notifikasi dan mencocokkannya dengan top-up yang menunggu (jumlah sama,
-// ≤ 2 jam terakhir). Coin tetap hanya masuk lewat persetujuan owner.
-// Secret dicek ke env DANA_NOTIFY_SECRET (diisi owner di Vercel).
+// Auto-approve ("otomatis kalau ada bukti"): kalau notifikasi cocok dengan
+// top-up yang SUDAH upload bukti (waiting_verification), coin langsung diisi
+// otomatis — lihat lib/auto-approve-topup.ts (klaim atomik + idempotent +
+// anti-ambigu). Tanpa bukti, webhook tetap hanya mencatat + mencocokkan;
+// coin tetap menunggu persetujuan owner. Secret dicek ke env
+// DANA_NOTIFY_SECRET (diisi owner di Vercel).
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
+import { tryAutoApproveTopup } from "@/lib/auto-approve-topup";
 
 export async function POST(req: Request) {
   const secret = process.env.DANA_NOTIFY_SECRET;
@@ -50,5 +53,13 @@ export async function POST(req: Request) {
     received_at: receivedAt,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true, matched_topup_id: matchedId });
+  // Bukti sudah ada? Coin langsung diisi otomatis. Gagal auto-approve tidak
+  // menggagalkan pencatatan notifikasi — owner tetap bisa menyetujui manual.
+  let autoApproved = false;
+  if (matchedId) {
+    try {
+      autoApproved = (await tryAutoApproveTopup(matchedId)).approved;
+    } catch {}
+  }
+  return NextResponse.json({ ok: true, matched_topup_id: matchedId, auto_approved: autoApproved });
 }
