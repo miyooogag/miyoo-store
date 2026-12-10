@@ -10,13 +10,13 @@ import Header from "@/components/Header";
 import { authedFetch } from "@/lib/auth-fetch";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { EMOJI_GIFTS } from "@/lib/gifts";
-import { NOBAR_GIFS } from "@/lib/nobar";
+import { NOBAR_GIFS, OWNER_EXPRESSIONS, OWNER_EXPR_LABELS, ownerExprUrl, OWNER_TALK_URL } from "@/lib/nobar";
 import { rupiahToCoins } from "@/lib/coins";
 
 type Room = { video_id: string | null; is_playing: boolean; position: number; updated_at: string | null };
-type Seat = { user_id: string; name: string; character_idx: number; char_url: string; avatar_url: string | null; is_owner: boolean };
+type Seat = { user_id: string; name: string; character_idx: number; char_url: string; avatar_url: string | null; is_owner: boolean; expression: string | null };
 type Msg = { id: string; user_id: string; name: string; message: string; gif_url: string | null; created_at: string };
-type Me = { loggedIn: boolean; isOwner: boolean; character_idx: number | null; char_url: string | null };
+type Me = { loggedIn: boolean; isOwner: boolean; character_idx: number | null; char_url: string | null; expression: string | null };
 type Bubble = { message: string; gif_url: string | null };
 type GiftEvent = { id: string; sender_id: string; sender_name: string; recipient_id: string; recipient_name: string; gift_key: string; gift_label: string; emoji: string; created_at: string };
 type Product = { id: string; name: string; price: number; image_url: string | null; slug: string };
@@ -73,6 +73,11 @@ export default function NobarPanel() {
   }, []);
   const [sendingGift, setSendingGift] = useState(false);
   const [giftFlies, setGiftFlies] = useState<Record<string, { emoji: string; key: string }>>({});
+  // Ekspresi owner (ketuk manual) + mulut ngomong pas chat
+  const [showExprPicker, setShowExprPicker] = useState(false);
+  const [myExpr, setMyExpr] = useState("normal");
+  const [ownerTalking, setOwnerTalking] = useState(false);
+  const [talkTick, setTalkTick] = useState(false);
 
   const playerRef = useRef<any>(null);
   const playerDivRef = useRef<HTMLDivElement>(null);
@@ -83,6 +88,7 @@ export default function NobarPanel() {
   const seenGiftIds = useRef<Set<string>>(new Set());
   const bubbleTimers = useRef<Record<string, number>>({});
   const giftFlyTimers = useRef<Record<string, number>>({});
+  const talkTimer = useRef<number | null>(null);
   const chatListRef = useRef<HTMLDivElement>(null);
   const roomRef = useRef<Room | null>(null);
   roomRef.current = room;
@@ -103,6 +109,13 @@ export default function NobarPanel() {
       const msgs = (body.messages ?? []) as Msg[];
       const newMsgs = msgs.filter((m) => !seenMsgIds.current.has(m.id));
       if (newMsgs.length > 0) {
+        // Pesan baru dari owner → mulut karakternya ngomong 5 detik.
+        const ownerSeat = (list as Seat[]).find((s) => s.is_owner);
+        if (ownerSeat && newMsgs.some((m) => m.user_id === ownerSeat.user_id)) {
+          setOwnerTalking(true);
+          if (talkTimer.current) window.clearTimeout(talkTimer.current);
+          talkTimer.current = window.setTimeout(() => setOwnerTalking(false), 5000);
+        }
         setBubbles((prevB) => {
           const next = { ...prevB };
           for (const m of newMsgs) {
@@ -146,6 +159,9 @@ export default function NobarPanel() {
       if (body.me?.character_idx && body.me?.char_url) {
         setMyChar({ idx: body.me.character_idx, url: body.me.char_url });
       }
+      if (body.me?.isOwner && typeof body.me?.expression === "string") {
+        setMyExpr(body.me.expression || "normal");
+      }
       setLoadError("");
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Gagal memuat nobar.");
@@ -160,8 +176,16 @@ export default function NobarPanel() {
       window.clearInterval(t);
       Object.values(bubbleTimers.current).forEach((id) => window.clearTimeout(id));
       Object.values(giftFlyTimers.current).forEach((id) => window.clearTimeout(id));
+      if (talkTimer.current) window.clearTimeout(talkTimer.current);
     };
   }, [loadRoom]);
+
+  // Mulut ngomong: selagi ownerTalking, gambar mulut buka-tutup tiap 160ms.
+  useEffect(() => {
+    if (!ownerTalking) return;
+    const t = window.setInterval(() => setTalkTick((v) => !v), 160);
+    return () => window.clearInterval(t);
+  }, [ownerTalking]);
 
   // Auto-scroll chat ke bawah saat ada pesan baru.
   useEffect(() => {
@@ -346,6 +370,30 @@ export default function NobarPanel() {
       setGachaMsg(err instanceof Error ? err.message : "Gagal gacha.");
     }
   }, [loadRoom]);
+
+  const handleSetExpression = useCallback(
+    async (expr: string) => {
+      if (expr === myExpr) {
+        setShowExprPicker(false);
+        return;
+      }
+      try {
+        const res = await authedFetch("/api/nobar/expression", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ expression: expr }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error || "Gagal ganti ekspresi.");
+        setMyExpr(expr);
+        setShowExprPicker(false);
+        await loadRoom();
+      } catch (err) {
+        setGachaMsg(err instanceof Error ? err.message : "Gagal ganti ekspresi.");
+      }
+    },
+    [myExpr, loadRoom]
+  );
 
   const openGiftPicker = useCallback(
     (seat: Seat) => {
@@ -542,9 +590,14 @@ export default function NobarPanel() {
               </div>
             </div>
           ) : (
+            <>
             <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
               {myChar ? (
-                <img src={myChar.url} alt={`Karakter #${myChar.idx}`} style={{ width: 56, imageRendering: "pixelated" }} />
+                <img
+                  src={me?.isOwner ? ownerExprUrl(myExpr) : myChar.url}
+                  alt={me?.isOwner ? `Karakter (${OWNER_EXPR_LABELS[myExpr as keyof typeof OWNER_EXPR_LABELS] ?? "Biasa"})` : `Karakter #${myChar.idx}`}
+                  style={{ width: 56, imageRendering: "pixelated" }}
+                />
               ) : null}
               <div style={{ flex: 1, minWidth: 160 }}>
                 <div style={{ fontWeight: 800 }}>{myChar ? (me?.isOwner ? "Karaktermu" : `Karaktermu #${myChar.idx}`) : "Kamu belum punya karakter"}</div>
@@ -555,6 +608,11 @@ export default function NobarPanel() {
                 </div>
                 {gachaMsg ? <div style={{ fontSize: 13, marginTop: 4 }}>{gachaMsg}</div> : null}
               </div>
+              {me?.isOwner ? (
+                <button className="btn secondary" type="button" onClick={() => setShowExprPicker((v) => !v)}>
+                  😀 Ekspresi
+                </button>
+              ) : null}
               {myChar && !me?.isOwner ? (
                 <button className="btn secondary" type="button" onClick={handleGacha}>🎲 Gacha lagi</button>
               ) : null}
@@ -564,6 +622,24 @@ export default function NobarPanel() {
                 </button>
               ) : null}
             </div>
+            {me?.isOwner && showExprPicker ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 12 }}>
+                {OWNER_EXPRESSIONS.map((expr) => (
+                  <button
+                    key={expr}
+                    type="button"
+                    onClick={() => void handleSetExpression(expr)}
+                    className="nobar-gifpick"
+                    style={myExpr === expr ? { borderColor: "#FFD700", background: "#fff8dc" } : undefined}
+                    title={OWNER_EXPR_LABELS[expr]}
+                  >
+                    <img src={ownerExprUrl(expr)} alt={OWNER_EXPR_LABELS[expr]} style={{ height: 72, objectFit: "contain", imageRendering: "pixelated" }} />
+                    <span>{OWNER_EXPR_LABELS[expr]}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            </>
           )}
         </div>
 
@@ -597,7 +673,11 @@ export default function NobarPanel() {
                         )}
                       </div>
                     ) : null}
-                    <img className="nobar-char" src={seat.char_url} alt={seat.name} />
+                    <img
+                      className="nobar-char"
+                      src={seat.is_owner ? (ownerTalking && talkTick ? OWNER_TALK_URL : ownerExprUrl(seat.expression ?? "normal")) : seat.char_url}
+                      alt={seat.name}
+                    />
                     <div className="nobar-chairback" />
                     <span className="nobar-name">{seat.name}{seat.is_owner ? " ★ OWNER" : ""}</span>
                     {me?.loggedIn && myId && seat.user_id !== myId ? (

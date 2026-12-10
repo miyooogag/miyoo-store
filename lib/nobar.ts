@@ -2,6 +2,29 @@
 // Karakter KHUSUS owner (rambut merah, kacamata) — tidak bisa di-gacha.
 export const OWNER_CHAR_URL = "/nobar-chars/owner.png";
 
+// Ekspresi karakter owner di nobar — cuma owner yang punya.
+// Gambar di public/nobar-chars/owner-expr/. "normal" = wajah biasa.
+export const OWNER_EXPRESSIONS = ["normal", "senang", "sedih", "marah", "cinta", "malu", "sange", "keren", "ngakak"] as const;
+export type OwnerExpression = (typeof OWNER_EXPRESSIONS)[number];
+export const OWNER_EXPR_LABELS: Record<OwnerExpression, string> = {
+  normal: "Biasa",
+  senang: "Senang",
+  sedih: "Sedih",
+  marah: "Marah",
+  cinta: "Cinta",
+  malu: "Malu",
+  sange: "Sange",
+  keren: "Keren",
+  ngakak: "Ngakak",
+};
+export function ownerExprUrl(expr: string): string {
+  return (OWNER_EXPRESSIONS as readonly string[]).includes(expr)
+    ? `/nobar-chars/owner-expr/owner-${expr}.png`
+    : OWNER_CHAR_URL;
+}
+// Mulut terbuka — dipakai bergantian saat karakter lagi "ngomong" di chat.
+export const OWNER_TALK_URL = "/nobar-chars/owner-expr/owner-ngomong.png";
+
 // DAFTAR GIF nobar — owner atur di sini nanti (tambah/hapus/ganti bebas).
 // cost = harga dalam coin (0 = gratis). GIF berefek (cost > 0) dibayar pakai
 // coin saat dikirim; GIF gratis & link tempel sendiri tidak dipotong coin.

@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser, getOwnerUser } from "@/lib/auth-server";
 import { getOwnerUserId } from "@/lib/owner-notify";
-import { charUrl, OWNER_CHAR_URL } from "@/lib/nobar";
+import { charUrl, OWNER_CHAR_URL, ownerExprUrl } from "@/lib/nobar";
 
 const MAX_SEATS = 16;
 
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const { data: room } = await supabase.from("nobar_room").select("*").eq("id", "main").maybeSingle();
   const { data: presence } = await supabase
     .from("nobar_presence")
-    .select("user_id,name,character_idx,avatar_url,first_seen,last_seen")
+    .select("user_id,name,character_idx,avatar_url,expression,first_seen,last_seen")
     .order("first_seen", { ascending: true })
     .limit(MAX_SEATS);
   const { data: msgs } = await supabase
@@ -40,9 +40,14 @@ export async function GET(req: Request) {
   const isOwner = (await getOwnerUser(req)) !== null;
   const ownerId = await getOwnerUserId();
   let myCharacter: number | null = null;
+  let myExpression: string | null = null;
   if (user) {
     const { data } = await supabase.from("user_characters").select("character_idx").eq("user_id", user.id).maybeSingle();
     myCharacter = (data?.character_idx as number) ?? null;
+    if (isOwner) {
+      const { data: pres } = await supabase.from("nobar_presence").select("expression").eq("user_id", user.id).maybeSingle();
+      myExpression = (pres?.expression as string) || "normal";
+    }
   }
   return NextResponse.json({
     room: room
@@ -50,13 +55,15 @@ export async function GET(req: Request) {
       : { video_id: null, is_playing: false, position: 0, updated_at: null },
     seats: (presence ?? []).map((p) => {
       const isOwnerSeat = ownerId !== null && p.user_id === ownerId;
+      const expression = (p.expression as string) || "normal";
       return {
         user_id: p.user_id,
         name: p.name,
         character_idx: isOwnerSeat ? 0 : (p.character_idx as number),
-        char_url: isOwnerSeat ? OWNER_CHAR_URL : charUrl(p.character_idx as number),
+        char_url: isOwnerSeat ? ownerExprUrl(expression) : charUrl(p.character_idx as number),
         avatar_url: (p.avatar_url as string) || null,
         is_owner: isOwnerSeat,
+        expression: isOwnerSeat ? expression : null,
       };
     }),
     messages: (msgs ?? []).reverse().map((m) => ({
@@ -72,6 +79,7 @@ export async function GET(req: Request) {
       isOwner,
       character_idx: isOwner ? 0 : myCharacter,
       char_url: isOwner ? OWNER_CHAR_URL : myCharacter ? charUrl(myCharacter) : null,
+      expression: isOwner ? myExpression : null,
     },
     recent_gifts: (gifts ?? []).map((g) => ({
       id: g.id,
