@@ -31,6 +31,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
             <span style={{ display: "block", fontSize: 14, marginTop: 4, opacity: 0.95 }}>Ikut undian slot machine-nya sekarang, wajib login dulu ya →</span>
           </Link>
         </section>
+        <section className="container" style={{ padding: "8px 0 4px" }}>
+          <Link href="/chat-publik" style={{ display: "block", background: "linear-gradient(135deg, #6b21a8, #a855f7 55%, #2e1065)", color: "#fff", textDecoration: "none", borderRadius: 18, padding: "16px 20px", boxShadow: "0 4px 0 rgba(59,35,32,.15)" }}>
+            <strong style={{ fontSize: 18 }}>💬 Chat Publik Eksklusif — khusus pemilik border berapi!</strong>
+            <span style={{ display: "block", fontSize: 14, marginTop: 4, opacity: 0.95 }}>Obrolan lewat gaya banner ungu, cuma buat pemilik border + owner. Belanja 10x lalu klaim bordernya di profil →</span>
+          </Link>
+        </section>
         <section className="container" id="products" style={{ padding: "32px 0 40px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 8 }}>
             <div>
