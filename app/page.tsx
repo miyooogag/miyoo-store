@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import GameHero from "@/components/GameHero";
 import PremiumTerms from "@/components/PremiumTerms";
 import Catalog from "@/components/Catalog";
+import TestimonialsSection from "@/components/TestimonialsSection";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "@/lib/types";
@@ -14,6 +15,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
   const { q } = await searchParams;
   const { data } = await supabase.from("products").select("*").eq("is_published", true).order("created_at", { ascending: false });
   const products = (data || []) as Product[];
+  const { data: testimonialData } = await supabase.from("testimonials").select("id,name,rating,message,is_verified,created_at").eq("is_approved", true).order("created_at", { ascending: false }).limit(6);
+  const testimonials = (testimonialData || []) as { id: string; name: string; rating: number; message: string; is_verified: boolean; created_at: string }[];
   return (
     <>
       <Header />
@@ -38,6 +41,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
           </div>
           <Catalog products={products} initialQuery={q ?? ""} />
         </section>
+        <TestimonialsSection testimonials={testimonials} />
       </main>
       <footer className="site-footer">
         <div className="container">
