@@ -94,6 +94,28 @@ export default function OwnerOrders() {
       setBusy(null);
     }
   }
+  // Hapus riwayat pesanan (owner saja, permanen): pesanan + item +
+  // pembayaran + hadiah terkait + file bukti bayar ikut terhapus.
+  async function deleteOrder(order: Order) {
+    if (!window.confirm(`Hapus riwayat pesanan ${order.order_code}? Pesanan, item, pembayaran, dan hadiah terkait akan dihapus permanen dan tidak bisa dikembalikan.`)) return;
+    setNotice("");
+    setBusy(`${order.id}-delete`);
+    try {
+      const res = await authedFetch("/api/owner/orders", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: order.id, code: order.order_code }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "Gagal menghapus pesanan.");
+      setNotice(`Riwayat pesanan ${order.order_code} sudah dihapus.`);
+      await load();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "Gagal menghapus pesanan.");
+    } finally {
+      setBusy(null);
+    }
+  }
   useEffect(() => { void load(); }, []);
 
   return (
@@ -162,6 +184,7 @@ export default function OwnerOrders() {
                   {order.order_status !== "cancelled" && order.order_status !== "completed" && order.order_status !== "rejected" ? (
                     <button className="btn secondary" disabled={busy !== null} onClick={() => void updateOrder(order, { order_status: "cancelled" }, `Batalkan pesanan ${order.order_code}? Pesanan yang dibatalkan tidak bisa dikembalikan.`)}>{busy === `${order.id}-cancelled` ? "Menyimpan…" : "Batalkan"}</button>
                   ) : null}
+                  <button className="btn secondary" disabled={busy !== null} onClick={() => void deleteOrder(order)}>{busy === `${order.id}-delete` ? "Menghapus…" : "🗑 Hapus riwayat"}</button>
                 </div>
                 {isOpen ? (
                   <div style={{ marginTop: 16, borderTop: "2px solid #E2E8F0", paddingTop: 12, fontSize: 14 }}>

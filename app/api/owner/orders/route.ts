@@ -96,3 +96,37 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Gagal memperbarui status pesanan." }, { status: 500 });
   }
 }
+
+// DELETE: hapus riwayat pesanan (owner saja). Menghapus pesanan beserta
+// item, pembayaran, hadiah produk terkait, dan file bukti bayar.
+// Permanen — tidak bisa dikembalikan.
+export async function DELETE(req: Request) {
+  try {
+    if (!(await authorizedOwner(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const body = await req.json().catch(() => null);
+    const id = typeof body?.id === "string" && body.id.trim() ? body.id.trim() : undefined;
+    const code = typeof body?.code === "string" && body.code.trim() ? body.code.trim() : undefined;
+    if (!id && !code) return NextResponse.json({ error: "id atau code wajib diisi." }, { status: 400 });
+    const db = adminSupabase();
+    let q = db.from("orders").select("id,order_code,payment_proof_path");
+    if (id) q = q.eq("id", id);
+    else q = q.eq("order_code", code!);
+    const { data: order, error: findErr } = await q.single();
+    if (findErr || !order) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
+    const o = order as { id: string; order_code: string; payment_proof_path: string | null };
+    // Hapus data terkait dulu: item, pembayaran, hadiah produk.
+    await db.from("order_items").delete().eq("order_id", o.id);
+    await db.from("payments").delete().eq("order_id", o.id);
+    await db.from("gifts").delete().eq("order_code", o.order_code);
+    // Hapus file bukti bayar (best-effort).
+    if (o.payment_proof_path) {
+      try { await db.storage.from("payment-proofs").remove([o.payment_proof_path]); } catch {}
+    }
+    const { error: delErr } = await db.from("orders").delete().eq("id", o.id);
+    if (delErr) return NextResponse.json({ error: delErr.message }, { status: 500 });
+    return NextResponse.json({ ok: true, deleted_code: o.order_code });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: "Gagal menghapus pesanan." }, { status: 500 });
+  }
+}
