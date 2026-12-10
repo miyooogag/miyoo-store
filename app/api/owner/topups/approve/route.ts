@@ -5,6 +5,8 @@
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getOwnerUser } from "@/lib/auth-server";
+import { getOwnerUserId } from "@/lib/owner-notify";
+import { postOwnerGreeting } from "@/lib/public-greeting";
 import { COIN_RATE } from "@/lib/coins";
 
 export async function POST(req: Request) {
@@ -16,11 +18,11 @@ export async function POST(req: Request) {
   const db = adminSupabase();
   const { data: topup, error } = await db
     .from("topups")
-    .select("id,user_id,amount,payment_status")
+    .select("id,user_id,customer_name,amount,payment_status")
     .eq("id", topupId)
     .single();
   if (error || !topup) return NextResponse.json({ error: "Top-up tidak ditemukan." }, { status: 404 });
-  const t = topup as { id: string; user_id: string; amount: number; payment_status: string };
+  const t = topup as { id: string; user_id: string; customer_name: string; amount: number; payment_status: string };
   if (t.payment_status === "paid") return NextResponse.json({ error: "Top-up ini sudah disetujui." }, { status: 400 });
   if (t.payment_status === "failed") return NextResponse.json({ error: "Top-up ini sudah ditolak." }, { status: 400 });
   if (t.payment_status === "cancelled") return NextResponse.json({ error: "Top-up ini sudah dibatalkan pembeli." }, { status: 400 });
@@ -44,6 +46,13 @@ export async function POST(req: Request) {
     if (creditErr) return NextResponse.json({ error: creditErr.message }, { status: 500 });
     const { error: updErr } = await db.from("topups").update({ payment_status: "paid" }).eq("id", t.id);
     if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 });
+    // Sambutan otomatis di Chat Publik dari akun owner (bukan top-up owner).
+    try {
+      const ownerId = await getOwnerUserId();
+      if (t.user_id !== ownerId) {
+        await postOwnerGreeting(`🪙 ${t.customer_name} baru saja top-up ${coins} coin! Terima kasih~ ♡`);
+      }
+    } catch {}
     return NextResponse.json({ ok: true, payment_status: "paid" });
   }
   const { error: updErr } = await db.from("topups").update({ payment_status: "failed" }).eq("id", t.id);

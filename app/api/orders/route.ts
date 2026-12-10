@@ -6,6 +6,8 @@ import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser } from "@/lib/auth-server";
 import { notifyOwner } from "@/lib/owner-notify";
+import { getOwnerUserId } from "@/lib/owner-notify";
+import { postOwnerGreeting } from "@/lib/public-greeting";
 import { rupiahToCoins } from "@/lib/coins";
 import { z } from "zod";
 
@@ -140,6 +142,16 @@ export async function POST(req: Request) {
         body: `${order.order_code} · Rp${total.toLocaleString("id-ID")} · ${customer_name}`,
         link: "/owner",
       });
+    } catch {}
+
+    // Sambutan otomatis di Chat Publik dari akun owner (bukan order owner).
+    try {
+      const ownerId = await getOwnerUserId();
+      if (!finalUserId || finalUserId !== ownerId) {
+        const names = lines.map((l) => l.product_name).join(", ");
+        const shown = names.length > 80 ? `${names.slice(0, 80)}…` : names;
+        await postOwnerGreeting(`🛍️ ${customer_name} baru saja order ${shown}! Terima kasih ya~ ♡`);
+      }
     } catch {}
 
     const wantsJson = (req.headers.get("accept") || "").includes("application/json") || contentType.includes("application/json");

@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { authedFetch } from "@/lib/auth-fetch";
 
 function LoginForm() {
   const router = useRouter();
@@ -38,6 +39,13 @@ function LoginForm() {
         });
         if (err) throw err;
         if (data.session) {
+          try {
+            await authedFetch("/api/public-chat/greet", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ kind: "join" }),
+            });
+          } catch {}
           router.push(next);
           router.refresh();
         } else {
@@ -50,6 +58,13 @@ function LoginForm() {
           password,
         });
         if (err) throw err;
+        try {
+          await authedFetch("/api/public-chat/greet", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: "join" }),
+          });
+        } catch {}
         router.push(next);
         router.refresh();
       }

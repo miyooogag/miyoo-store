@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { postJoinGreetingOnce } from "@/lib/public-greeting";
 // Callback konfirmasi email Supabase Auth: menukar kode dari email
 // menjadi sesi login, lalu mengarahkan pembeli ke halaman tujuan.
 // Cookie sesi diset dengan maxAge panjang (30 hari) supaya sesi persisten
@@ -29,6 +30,11 @@ export async function GET(request: Request) {
       }
     );
     await sb.auth.exchangeCodeForSession(code);
+    // Konfirmasi email = gabung resmi: sambut sekali di Chat Publik.
+    try {
+      const { data: { user } } = await sb.auth.getUser();
+      if (user) await postJoinGreetingOnce(user.id);
+    } catch {}
   }
   return NextResponse.redirect(`${origin}${next}`);
 }

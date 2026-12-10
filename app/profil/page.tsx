@@ -77,6 +77,14 @@ type GiftItem = {
   created_at: string;
 };
 
+type FriendUser = { id: string; name: string; avatar_url: string | null; is_owner: boolean; joined_at: string };
+type FriendsData = {
+  friends: (FriendUser & { since: string })[];
+  incoming: { id: string; user: FriendUser; created_at: string }[];
+  outgoing: { id: string; user: FriendUser; created_at: string }[];
+  recommendations: FriendUser[];
+};
+
 function formatGiftDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
@@ -144,6 +152,9 @@ export default function ProfilPage() {
   const [giftTab, setGiftTab] = useState<"diterima" | "diberikan">("diterima");
   const [gifts, setGifts] = useState<{ received: GiftItem[]; sent: GiftItem[] } | null>(null);
   const [coins, setCoins] = useState<number | null>(null);
+  const [friendsData, setFriendsData] = useState<FriendsData | null>(null);
+  const [friendsMsg, setFriendsMsg] = useState("");
+  const [friendActing, setFriendActing] = useState<Record<string, boolean>>({});
 
   const shownAvatar = avatarPreview ?? avatar;
   const shownBanner = bannerPreview ?? banner;
@@ -175,8 +186,35 @@ export default function ProfilPage() {
       authedFetch("/api/wallet").then((r) => r.json().catch(() => null)).then((w) => {
         if (w && typeof w.balance === "number") setCoins(w.balance);
       }).catch(() => {});
+      authedFetch("/api/friends").then((r) => r.json().catch(() => null)).then((f) => {
+        if (f && Array.isArray(f.friends)) setFriendsData(f as FriendsData);
+      }).catch(() => {});
     });
   }, [router]);
+
+  async function loadFriends() {
+    try {
+      const r = await authedFetch("/api/friends");
+      const f = await r.json().catch(() => null);
+      if (r.ok && f && Array.isArray(f.friends)) setFriendsData(f as FriendsData);
+    } catch {}
+  }
+
+  async function friendAction(url: string, body: Record<string, unknown>, key: string, doneMsg: string) {
+    setFriendActing((p) => ({ ...p, [key]: true }));
+    setFriendsMsg("");
+    try {
+      const res = await authedFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const b = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(b?.error || "Gagal memproses.");
+      setFriendsMsg(b?.accepted ? "Kalian sekarang berteman! ♡" : doneMsg);
+      await loadFriends();
+    } catch (err) {
+      setFriendsMsg(err instanceof Error ? err.message : "Gagal memproses.");
+    } finally {
+      setFriendActing((p) => ({ ...p, [key]: false }));
+    }
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -496,6 +534,88 @@ export default function ProfilPage() {
                   <span style={{ fontSize: 11, fontWeight: 700, color: g.status === "Terkirim" ? "#2e7d32" : "#b26a00" }}>{g.status}</span>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+        {/* Teman — tambah teman & rekomendasi dari akun yang pernah login */}
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2 style={{ marginTop: 0 }}>👥 Teman</h2>
+          {friendsMsg ? <p style={{ margin: "0 0 10px", fontSize: 14 }}>{friendsMsg}</p> : null}
+          {friendsData === null ? (
+            <p style={{ margin: 0 }}>Memuat teman…</p>
+          ) : (
+            <div>
+              {friendsData.incoming.length > 0 ? (
+                <div style={{ marginBottom: 12 }}>
+                  <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Permintaan masuk</h3>
+                  {friendsData.incoming.map((r) => (
+                    <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: "1px dashed #e8d5c0" }}>
+                      {r.user.avatar_url ? (
+                        <img src={r.user.avatar_url} alt={r.user.name} style={{ width: 40, height: 40, borderRadius: 9999, objectFit: "cover" }} />
+                      ) : (
+                        <span style={{ width: 40, height: 40, borderRadius: 9999, background: "#FDF3E1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>🙂</span>
+                      )}
+                      <div style={{ flex: 1 }}>
+                        <b>{r.user.name}</b>
+                        {r.user.is_owner ? <span className="pill" style={{ marginLeft: 6 }}>★ OWNER</span> : null}
+                        <div style={{ fontSize: 12, color: "#987f87" }}>mau berteman denganmu</div>
+                      </div>
+                      <button type="button" className="btn" disabled={friendActing[r.id]} onClick={() => void friendAction("/api/friends/respond", { request_id: r.id, accept: true }, r.id, "Permintaan diterima!")} style={{ padding: "6px 12px" }}>Terima</button>
+                      <button type="button" className="btn secondary" disabled={friendActing[r.id]} onClick={() => void friendAction("/api/friends/respond", { request_id: r.id, accept: false }, r.id, "Permintaan ditolak.")} style={{ padding: "6px 12px" }}>Tolak</button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Temanmu ({friendsData.friends.length})</h3>
+              {friendsData.friends.length === 0 ? (
+                <p style={{ margin: "0 0 12px", fontSize: 14, color: "#987f87" }}>Belum ada teman. Tambah dari rekomendasi di bawah ya!</p>
+              ) : (
+                <div style={{ marginBottom: 12 }}>
+                  {friendsData.friends.map((f) => (
+                    <div key={f.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: "1px dashed #e8d5c0" }}>
+                      {f.avatar_url ? (
+                        <img src={f.avatar_url} alt={f.name} style={{ width: 40, height: 40, borderRadius: 9999, objectFit: "cover" }} />
+                      ) : (
+                        <span style={{ width: 40, height: 40, borderRadius: 9999, background: "#FDF3E1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>🙂</span>
+                      )}
+                      <div style={{ flex: 1 }}>
+                        <b>{f.name}</b>
+                        {f.is_owner ? <span className="pill" style={{ marginLeft: 6 }}>★ OWNER</span> : null}
+                      </div>
+                      <button type="button" className="btn secondary" disabled={friendActing[`rm-${f.id}`]} onClick={() => { if (window.confirm(`Berhenti berteman dengan ${f.name}?`)) void friendAction("/api/friends/remove", { friend_id: f.id }, `rm-${f.id}`, "Pertemanan dihapus."); }} style={{ padding: "6px 12px", fontSize: 12 }}>Hapus</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <h3 style={{ margin: "0 0 8px", fontSize: 15 }}>Rekomendasi teman</h3>
+              {friendsData.recommendations.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 14, color: "#987f87" }}>Belum ada rekomendasi — akun yang pernah login akan muncul di sini.</p>
+              ) : (
+                <div>
+                  {friendsData.recommendations.map((u) => {
+                    const sent = friendsData.outgoing.some((o) => o.user.id === u.id);
+                    return (
+                      <div key={u.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: "1px dashed #e8d5c0" }}>
+                        {u.avatar_url ? (
+                          <img src={u.avatar_url} alt={u.name} style={{ width: 40, height: 40, borderRadius: 9999, objectFit: "cover" }} />
+                        ) : (
+                          <span style={{ width: 40, height: 40, borderRadius: 9999, background: "#FDF3E1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>🙂</span>
+                        )}
+                        <div style={{ flex: 1 }}>
+                          <b>{u.name}</b>
+                          {u.is_owner ? <span className="pill" style={{ marginLeft: 6 }}>★ OWNER</span> : null}
+                          <div style={{ fontSize: 12, color: "#987f87" }}>Gabung {formatJoinDate(u.joined_at)}</div>
+                        </div>
+                        {sent ? (
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#987f87" }}>Menunggu…</span>
+                        ) : (
+                          <button type="button" className="btn" disabled={friendActing[u.id]} onClick={() => void friendAction("/api/friends/request", { friend_id: u.id }, u.id, "Permintaan teman dikirim!")} style={{ padding: "6px 12px" }}>＋ Tambah</button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>
