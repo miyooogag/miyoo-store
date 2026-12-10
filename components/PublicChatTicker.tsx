@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import BorderAvatar from "@/components/BorderAvatar";
 
-type ChatMsg = { id: string; name: string; message: string; is_owner: boolean; avatar_url: string | null; hasBorder: boolean; created_at: string };
+type ChatMsg = { id: string; name: string; message: string; is_owner: boolean; avatar_url: string | null; hasBorder: boolean; border_key?: string | null; created_at: string };
 
 const HOLD_MS = 4000; // diam setelah selesai mengetik
 const FADE_MS = 1000;
@@ -91,7 +91,13 @@ export default function PublicChatTicker() {
         <Link href="/chat-publik" style={{ textDecoration: "none", display: "block" }}>
           <div className="public-chat-msg" style={{ opacity: visible ? 1 : 0, transition: `opacity ${FADE_MS}ms ease` }}>
             <div style={{ display: "flex", gap: 10, alignItems: "center", padding: 12 }}>
-              <BorderAvatar src={msg.avatar_url} name={msg.name} size={40} hasBorder={msg.hasBorder} />
+              <BorderAvatar
+                src={msg.avatar_url}
+                name={msg.name}
+                size={40}
+                borderKey={msg.border_key ?? (msg.hasBorder ? "eksklusif" : null)}
+                embers={(msg.border_key ?? (msg.hasBorder ? "eksklusif" : null)) === "eksklusif"}
+              />
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: "#ffd700" }}>
                   {msg.name}{" "}

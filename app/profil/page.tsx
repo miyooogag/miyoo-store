@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import BorderAvatar from "@/components/BorderAvatar";
+import { BORDERS } from "@/lib/borders";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { authedFetch } from "@/lib/auth-fetch";
 
@@ -124,7 +125,8 @@ function formatJoinDate(iso: string): string {
   return `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-type BorderState = { hasBorder: boolean; purchases: number; required: number; canClaim: boolean; isOwner: boolean };
+type BorderState = { hasBorder: boolean; purchases: number; required: number; canClaim: boolean; isOwner: boolean; equipped_border_key?: string | null };
+type ShopState = { owned: string[]; equipped: string | null; balance: number; isOwner: boolean };
 
 export default function ProfilPage() {
   const router = useRouter();
@@ -149,6 +151,9 @@ export default function ProfilPage() {
   const [border, setBorder] = useState<BorderState | null>(null);
   const [borderMsg, setBorderMsg] = useState("");
   const [claiming, setClaiming] = useState(false);
+  const [shop, setShop] = useState<ShopState | null>(null);
+  const [shopMsg, setShopMsg] = useState("");
+  const [shopBusy, setShopBusy] = useState<string | null>(null);
   const [giftTab, setGiftTab] = useState<"diterima" | "diberikan">("diterima");
   const [gifts, setGifts] = useState<{ received: GiftItem[]; sent: GiftItem[] } | null>(null);
   const [coins, setCoins] = useState<number | null>(null);
@@ -179,6 +184,9 @@ export default function ProfilPage() {
       setReady(true);
       authedFetch("/api/border").then((r) => r.json().catch(() => null)).then((b) => {
         if (b && typeof b.hasBorder === "boolean") setBorder(b);
+      }).catch(() => {});
+      authedFetch("/api/borders").then((r) => r.json().catch(() => null)).then((s) => {
+        if (s && Array.isArray(s.owned)) setShop(s as ShopState);
       }).catch(() => {});
       authedFetch("/api/gifts").then((r) => r.json().catch(() => null)).then((g) => {
         if (g && Array.isArray(g.received) && Array.isArray(g.sent)) setGifts(g);
@@ -265,6 +273,45 @@ export default function ProfilPage() {
     } finally { setSaving(false); }
   }
 
+  async function loadShop() {
+    try {
+      const r = await authedFetch("/api/borders");
+      const s = await r.json().catch(() => null);
+      if (r.ok && s && Array.isArray(s.owned)) setShop(s as ShopState);
+    } catch {}
+  }
+
+  async function loadBorderState() {
+    try {
+      const r = await authedFetch("/api/border");
+      const b = await r.json().catch(() => null);
+      if (r.ok && b && typeof b.hasBorder === "boolean") setBorder(b);
+    } catch {}
+  }
+
+  async function shopAction(action: "buy" | "equip", borderKey: string, label: string) {
+    setShopMsg("");
+    setShopBusy(`${action}:${borderKey}`);
+    try {
+      const res = await authedFetch("/api/borders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, border_key: borderKey }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error || "Gagal memproses.");
+      if (typeof body?.balance === "number") setCoins(body.balance);
+      if (action === "buy") setShopMsg(body?.already ? "Kamu sudah punya border ini!" : `Border ${label} berhasil dibeli! Tekan "Pakai" untuk memasangnya.`);
+      else setShopMsg(`Border ${label} sekarang dipakai!`);
+      await loadShop();
+      if (action === "equip") await loadBorderState();
+    } catch (err) {
+      setShopMsg(err instanceof Error ? err.message : "Gagal memproses.");
+    } finally {
+      setShopBusy(null);
+    }
+  }
+
   async function claimBorder() {
     setBorderMsg("");
     setClaiming(true);
@@ -276,6 +323,7 @@ export default function ProfilPage() {
       const r = await authedFetch("/api/border");
       const b = await r.json().catch(() => null);
       if (b && typeof b.hasBorder === "boolean") setBorder(b);
+      await loadShop();
     } catch (err) {
       setBorderMsg(err instanceof Error ? err.message : "Gagal klaim border.");
     } finally {
@@ -313,7 +361,13 @@ export default function ProfilPage() {
           />
           <div style={{ padding: "0 16px 16px", marginTop: -42 }}>
             <div style={{ position: "relative", width: 84, height: 84 }}>
-              <BorderAvatar src={shownAvatar} name={styledName || "Pembeli"} size={84} hasBorder={!!border?.hasBorder} embers={!!border?.hasBorder} />
+              <BorderAvatar
+                src={shownAvatar}
+                name={styledName || "Pembeli"}
+                size={84}
+                borderKey={border?.equipped_border_key ?? (border?.hasBorder ? "eksklusif" : null)}
+                embers={(border?.equipped_border_key ?? (border?.hasBorder ? "eksklusif" : null)) === "eksklusif"}
+              />
               <span
                 aria-hidden
                 title="Online"
@@ -492,6 +546,53 @@ export default function ProfilPage() {
             <p>Memuat status border…</p>
           )}
           {borderMsg ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>{borderMsg}</p> : null}
+        </div>
+
+        {/* Toko Border — 9 border baru, beli pakai coin, masing-masing terkunci */}
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2 style={{ marginTop: 0 }}>🛍️ Toko Border</h2>
+          <p style={{ margin: "0 0 4px", fontSize: 14 }}>
+            Saldo kamu: <b>{(shop?.balance ?? coins ?? 0).toLocaleString("id-ID")} 🪙</b>
+            {" · "}<Link href="/saldo" style={{ color: "#DE4A5B", fontWeight: 700 }}>Isi Coin</Link>
+          </p>
+          <p style={{ margin: "0 0 12px", fontSize: 13, color: "#987f87" }}>
+            Beli border pakai coin — Imut 50 🪙 (Rp1.000) · Keren 75 🪙 (Rp1.500) · Horor 100 🪙 (Rp2.000). Satu border dipakai dalam satu waktu.
+          </p>
+          {shop === null ? (
+            <p style={{ margin: 0 }}>Memuat toko border…</p>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10 }}>
+              {BORDERS.map((b) => {
+                const owned = shop.owned.includes(b.key);
+                const equipped = shop.equipped === b.key;
+                const busy = shopBusy === `buy:${b.key}` || shopBusy === `equip:${b.key}`;
+                const cantAfford = !shop.isOwner && !owned && shop.balance < b.price;
+                return (
+                  <div key={b.key} style={{ border: equipped ? "2px solid #DE4A5B" : "1px solid #f3e2e2", borderRadius: 14, padding: 12, textAlign: "center", background: equipped ? "#fff5f5" : "#fff" }}>
+                    <div style={{ display: "flex", justifyContent: "center", padding: "6px 0 2px" }}>
+                      <BorderAvatar src={shownAvatar} name={styledName || "Pembeli"} size={104} borderKey={b.key} />
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: 14 }}>{b.name}</div>
+                    <span className="pill" style={{ fontSize: 11 }}>{b.category} · {b.price} 🪙</span>
+                    <p style={{ margin: "8px 0 10px", fontSize: 12, lineHeight: 1.5, color: "#987f87" }}>{b.desc}</p>
+                    {equipped ? (
+                      <button className="btn" type="button" disabled style={{ width: "100%" }}>Dipakai ✓</button>
+                    ) : owned ? (
+                      <button className="btn" type="button" disabled={busy} style={{ width: "100%" }} onClick={() => void shopAction("equip", b.key, b.name)}>
+                        {busy ? "Memasang…" : "Pakai"}
+                      </button>
+                    ) : (
+                      <button className="btn" type="button" disabled={busy || cantAfford} style={{ width: "100%" }} onClick={() => void shopAction("buy", b.key, b.name)}>
+                        {busy ? "Membeli…" : shop.isOwner ? "Ambil gratis" : `Beli 🪙 ${b.price}`}
+                      </button>
+                    )}
+                    {cantAfford ? <div style={{ fontSize: 11, color: "#b26a00", marginTop: 4 }}>Coin kurang — isi coin dulu ya.</div> : null}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {shopMsg ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>{shopMsg}</p> : null}
         </div>
 
         {/* Hadiah — riwayat gift Nobar (emoji gratis + produk toko) */}

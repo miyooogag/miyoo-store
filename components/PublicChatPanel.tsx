@@ -8,7 +8,7 @@ import Header from "@/components/Header";
 import BorderAvatar from "@/components/BorderAvatar";
 import { authedFetch } from "@/lib/auth-fetch";
 
-type ChatMsg = { id: string; name: string; message: string; is_owner: boolean; avatar_url: string | null; hasBorder: boolean; created_at: string };
+type ChatMsg = { id: string; name: string; message: string; is_owner: boolean; avatar_url: string | null; hasBorder: boolean; border_key?: string | null; created_at: string };
 type BorderState = { loggedIn: boolean; isOwner: boolean; hasBorder: boolean; purchases: number; required: number; canClaim: boolean };
 
 export default function PublicChatPanel() {
@@ -118,7 +118,13 @@ export default function PublicChatPanel() {
             {messages.map((m) => (
               <div key={m.id} className="public-chat-msg">
                 <div style={{ display: "flex", gap: 10, alignItems: "center", padding: 12 }}>
-                  <BorderAvatar src={m.avatar_url} name={m.name} size={40} hasBorder={m.hasBorder} />
+                  <BorderAvatar
+                    src={m.avatar_url}
+                    name={m.name}
+                    size={40}
+                    borderKey={m.border_key ?? (m.hasBorder ? "eksklusif" : null)}
+                    embers={(m.border_key ?? (m.hasBorder ? "eksklusif" : null)) === "eksklusif"}
+                  />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 800, color: "#ffd700" }}>
                       {m.name} {m.is_owner ? <span style={{ color: "#fff", background: "#DE4A5B", borderRadius: 999, padding: "1px 7px", fontSize: 11 }}>★ OWNER</span> : null}

@@ -19,9 +19,19 @@ export async function GET() {
   const rows = (data ?? []).reverse();
   const ids = [...new Set(rows.map((r) => r.user_id).filter(Boolean))] as string[];
   let bordered = new Set<string>();
+  const equippedByUser = new Map<string, string>();
   if (ids.length > 0) {
     const { data: b } = await supabase.from("avatar_borders").select("user_id").in("user_id", ids).eq("border_key", "eksklusif");
     bordered = new Set((b ?? []).map((x) => x.user_id as string));
+    // Border yang sedang dipakai tiap pengirim (bisa border toko / eksklusif).
+    const { data: eq } = await supabase
+      .from("avatar_borders")
+      .select("user_id,border_key")
+      .in("user_id", ids)
+      .eq("is_equipped", true);
+    for (const r of (eq ?? []) as { user_id: string; border_key: string }[]) {
+      equippedByUser.set(r.user_id, r.border_key);
+    }
   }
   return NextResponse.json({
     messages: rows.map((r) => ({
@@ -31,6 +41,7 @@ export async function GET() {
       is_owner: r.is_owner,
       avatar_url: (r.avatar_url as string) || null,
       hasBorder: r.is_owner || bordered.has(r.user_id as string),
+      border_key: equippedByUser.get(r.user_id as string) ?? null,
       created_at: r.created_at,
     })),
   });

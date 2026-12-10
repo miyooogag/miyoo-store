@@ -9,7 +9,7 @@ const REQUIRED_PURCHASES = 10;
 async function borderStatus(req: Request) {
   const user = await getAuthUser(req);
   const isOwner = (await getOwnerUser(req)) !== null;
-  if (!user) return { user: null, isOwner, hasBorder: false, purchases: 0, canClaim: false };
+  if (!user) return { user: null, isOwner, hasBorder: false, purchases: 0, canClaim: false, equippedBorderKey: null as string | null };
   const supabase = adminSupabase();
   const { count } = await supabase
     .from("orders")
@@ -24,7 +24,20 @@ async function borderStatus(req: Request) {
     .eq("border_key", "eksklusif")
     .maybeSingle();
   const hasBorder = isOwner || !!row;
-  return { user, isOwner, hasBorder, purchases, canClaim: hasBorder || purchases >= REQUIRED_PURCHASES };
+  const { data: equipped } = await supabase
+    .from("avatar_borders")
+    .select("border_key")
+    .eq("user_id", user.id)
+    .eq("is_equipped", true)
+    .maybeSingle();
+  return {
+    user,
+    isOwner,
+    hasBorder,
+    purchases,
+    canClaim: hasBorder || purchases >= REQUIRED_PURCHASES,
+    equippedBorderKey: ((equipped as { border_key: string } | null)?.border_key ?? null) as string | null,
+  };
 }
 
 export async function GET(req: Request) {
@@ -36,6 +49,7 @@ export async function GET(req: Request) {
     purchases: s.purchases,
     required: REQUIRED_PURCHASES,
     canClaim: s.canClaim,
+    equipped_border_key: s.equippedBorderKey,
   });
 }
 
@@ -55,5 +69,8 @@ export async function POST(req: Request) {
     { onConflict: "user_id,border_key" }
   );
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  // Border eksklusif yang diklaim langsung terpasang (lepas border lain).
+  await supabase.from("avatar_borders").update({ is_equipped: false }).eq("user_id", s.user.id);
+  await supabase.from("avatar_borders").update({ is_equipped: true }).eq("user_id", s.user.id).eq("border_key", "eksklusif");
   return NextResponse.json({ ok: true, message: "Border eksklusif berhasil diklaim! Sekarang avatar kamu berapi-api." });
 }

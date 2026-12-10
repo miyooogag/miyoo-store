@@ -1,0 +1,100 @@
+/* Border avatar Toko Border — efek animasi CSS murni, diporting dari
+   referensi-border-baru.html (9 desain: Keren / Imut / Horor).
+   Skala mengikuti font-size wrapper (BorderAvatar memasang fontSize =
+   ukuran avatar px), jadi semua ukuran di sini memakai em
+   (1em = ukuran avatar). Satu class bshop-<key> per border. */
+.bshop { position: relative; display: inline-block; flex: none; }
+.bshop > [aria-hidden] { pointer-events: none; }
+@keyframes bs-spin{to{transform:rotate(360deg)}}
+
+@keyframes bs-spin-rev{to{transform:rotate(-360deg)}}
+
+@keyframes bs-twinkle{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+
+.bshop-ava{position:absolute;width:62%;aspect-ratio:1;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:cover;background:#2a1838;z-index:2}
+/* ---- 1. NEON CYBER (keren) ---- */
+.bshop-neon-cyber .core{position:absolute;inset:0.012em;border-radius:50%;box-shadow:0 0 0.094em rgba(34,211,238,.8),0 0 0.247em rgba(34,211,238,.35);animation:bs-neon-pulse 2s ease-in-out infinite;z-index:1}
+@keyframes bs-neon-pulse{0%,100%{box-shadow:0 0 0.071em rgba(34,211,238,.55),0 0 0.176em rgba(34,211,238,.25)}50%{box-shadow:0 0 0.129em rgba(34,211,238,.95),0 0 0.324em rgba(34,211,238,.5)}}
+.bshop-neon-cyber .ring-a{position:absolute;inset:0.035em;border-radius:50%;border:0.012em dashed #22d3ee;animation:bs-spin 7s linear infinite;z-index:3}
+.bshop-neon-cyber .ring-b{position:absolute;inset:0.088em;border-radius:50%;border:0.006em solid rgba(232,121,249,.7);animation:bs-spin-rev 10s linear infinite;z-index:3}
+.bshop-neon-cyber .scan{position:absolute;left:16%;width:68%;height:0.029em;border-radius:0.018em;background:linear-gradient(90deg,transparent,#67e8f9,transparent);animation:bs-scan-y 2.6s ease-in-out infinite alternate;z-index:4}
+@keyframes bs-scan-y{from{top:20%}to{top:74%}}
+.bshop-neon-cyber .orbit{position:absolute;inset:-0.012em;animation:bs-spin 5s linear infinite;z-index:4}
+.bshop-neon-cyber .orbit i{position:absolute;width:0.041em;height:0.041em;background:#f0abfc;box-shadow:0 0 0.047em #e879f9}
+.bshop-neon-cyber .orbit i:nth-child(1){top:0;left:50%;margin-left:-0.018em}
+.bshop-neon-cyber .orbit i:nth-child(2){bottom:8%;right:12%;background:#22d3ee;box-shadow:0 0 0.047em #22d3ee}
+.bshop-neon-cyber .orbit i:nth-child(3){bottom:8%;left:12%;background:#facc15;box-shadow:0 0 0.047em #facc15}
+/* ---- 2. EMAS KERAJAAN (keren) ---- */
+.bshop-emas-kerajaan .glow{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0.129em rgba(255,200,40,.55),0 0 0.294em rgba(255,180,0,.25);animation:bs-gold-pulse 2.4s ease-in-out infinite;z-index:1}
+@keyframes bs-gold-pulse{0%,100%{box-shadow:0 0 0.094em rgba(255,200,40,.4),0 0 0.212em rgba(255,180,0,.18)}50%{box-shadow:0 0 0.165em rgba(255,200,40,.75),0 0 0.353em rgba(255,180,0,.35)}}
+.bshop-emas-kerajaan .ring-a{position:absolute;inset:0.047em;border-radius:50%;background:conic-gradient(from 0deg,#ffd700,#fff6c9,#f5b301,#fff2a8,#ffd700);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 0.041em),#000 calc(100% - 0.035em));mask:radial-gradient(farthest-side,transparent calc(100% - 0.041em),#000 calc(100% - 0.035em));animation:bs-spin 9s linear infinite;z-index:3}
+.bshop-emas-kerajaan .ring-b{position:absolute;inset:0.1em;border-radius:50%;border:0.006em solid rgba(255,215,0,.55);z-index:3}
+.bshop-emas-kerajaan .crown{position:absolute;left:50%;top:-0.024em;width:0.506em;height:0.188em;background:linear-gradient(180deg,#ffe27a,#f5b301 60%,#a86e00);clip-path:polygon(0 100%,0 40%,16% 62%,30% 4%,50% 48%,70% 4%,84% 62%,100% 40%,100% 100%);z-index:5;animation:bs-crown-bob 2.8s ease-in-out infinite;filter:drop-shadow(0 0 0.035em rgba(255,200,40,.8))}
+@keyframes bs-crown-bob{0%,100%{transform:translateX(-50%) rotate(-2deg) translateY(0)}50%{transform:translateX(-50%) rotate(2deg) translateY(-0.018em)}}
+.bshop-emas-kerajaan .gem{position:absolute;left:50%;top:0.094em;margin-left:-0.024em;width:0.053em;height:0.053em;background:#e11d48;border-radius:50%;box-shadow:0 0 0.047em #fb7185;z-index:6;animation:bs-twinkle 1.6s ease-in-out infinite}
+.bshop-emas-kerajaan .spark{position:absolute;color:#ffd700;font-size:0.076em;animation:bs-twinkle 1.8s ease-in-out infinite;z-index:4}
+/* ---- 3. API BIRU (keren) ---- */
+.bshop-api-biru .glow{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0.118em rgba(56,189,248,.6),0 0 0.271em rgba(29,78,216,.35);animation:bs-fire-pulse 1.8s ease-in-out infinite;z-index:1}
+@keyframes bs-fire-pulse{0%,100%{box-shadow:0 0 0.082em rgba(56,189,248,.45),0 0 0.2em rgba(29,78,216,.25)}50%{box-shadow:0 0 0.153em rgba(56,189,248,.8),0 0 0.329em rgba(29,78,216,.45)}}
+.bshop-api-biru .ring-a{position:absolute;inset:0.047em;border-radius:50%;border:0.012em solid rgba(125,211,252,.8);z-index:3}
+.bshop-api-biru .flame{position:absolute;bottom:0;width:0.153em;height:0.212em;background:radial-gradient(circle at 50% 82%,#f0f9ff,#7dd3fc 40%,#2563eb 72%,transparent 78%);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;transform-origin:50% 100%;animation:bs-flick .85s ease-in-out infinite;filter:blur(.0.035em);z-index:4}
+.bshop-api-biru .flame.f2{width:0.118em;height:0.165em}
+.bshop-api-biru .flame.f3{width:0.176em;height:0.247em}
+@keyframes bs-flick{0%,100%{transform:scaleY(1) scaleX(1) rotate(-2deg);opacity:.9}30%{transform:scaleY(1.18) scaleX(.94) rotate(2deg);opacity:1}60%{transform:scaleY(.92) scaleX(1.05) rotate(-1deg);opacity:.75}}
+.bshop-api-biru .ember{position:absolute;width:0.024em;height:0.024em;border-radius:50%;background:#bae6fd;box-shadow:0 0 0.047em 0.012em rgba(125,211,252,.9);bottom:14%;opacity:0;animation:bs-rise 2.2s ease-out infinite;z-index:4}
+@keyframes bs-rise{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-0.376em)}}
+/* ---- 4. SAKURA MEKAR (imut) ---- */
+.bshop-sakura-mekar .glow{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0.129em rgba(236,72,153,.35);animation:bs-sakura-pulse 3s ease-in-out infinite;z-index:1}
+@keyframes bs-sakura-pulse{0%,100%{box-shadow:0 0 0.082em rgba(236,72,153,.25)}50%{box-shadow:0 0 0.153em rgba(236,72,153,.45)}}
+.bshop-sakura-mekar .ring-a{position:absolute;inset:0.053em;border-radius:50%;border:0.012em solid #f9a8d4;box-shadow:0 0 0.094em rgba(249,168,212,.55),inset 0 0 0.071em rgba(249,168,212,.35);z-index:3}
+.bshop-sakura-mekar .ring-b{position:absolute;inset:0.106em;border-radius:50%;border:0.006em dashed rgba(249,168,212,.6);animation:bs-spin 14s linear infinite;z-index:3}
+.bshop-sakura-mekar .petal{position:absolute;width:0.076em;height:0.059em;background:radial-gradient(circle at 30% 30%,#ffe4ef,#f9a8d4 55%,#ec4899);border-radius:100% 0.024em 100% 0.024em;top:-0.071em;animation:bs-petal-fall 5.5s linear infinite;z-index:4}
+@keyframes bs-petal-fall{0%{transform:translate(0,-0.035em) rotate(0deg);opacity:0}12%{opacity:1}50%{transform:translate(-0.082em,0.494em) rotate(210deg)}85%{opacity:1}100%{transform:translate(0.059em,1.047em) rotate(420deg);opacity:0}}
+/* ---- 5. KELINCI PINK (imut) ---- */
+.bshop-kelinci-pink .glow{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0.118em rgba(244,114,182,.5);animation:bs-bunny-pulse 2.6s ease-in-out infinite;z-index:1}
+@keyframes bs-bunny-pulse{0%,100%{box-shadow:0 0 0.071em rgba(244,114,182,.35)}50%{box-shadow:0 0 0.141em rgba(244,114,182,.6)}}
+.bshop-kelinci-pink .ring-a{position:absolute;inset:0.059em;border-radius:50%;border:0.018em dotted #f9a8d4;animation:bs-spin 16s linear infinite;z-index:3}
+.bshop-kelinci-pink .ear{position:absolute;top:-0.035em;width:0.141em;height:0.329em;background:linear-gradient(180deg,#ffd6e8,#f9a8d4);border:0.012em solid #fff;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;transform-origin:50% 100%;z-index:4}
+.bshop-kelinci-pink .ear::after{content:"";position:absolute;left:50%;top:0.059em;transform:translateX(-50%);width:0.059em;height:0.176em;background:#fda4af;border-radius:50%}
+.bshop-kelinci-pink .ear.l{left:30%;animation:bs-ear-wiggle-l 2.2s ease-in-out infinite}
+.bshop-kelinci-pink .ear.r{right:30%;animation:bs-ear-wiggle-r 2.2s ease-in-out infinite;animation-delay:.35s}
+@keyframes bs-ear-wiggle-l{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-4deg)}}
+@keyframes bs-ear-wiggle-r{0%,100%{transform:rotate(12deg)}50%{transform:rotate(4deg)}}
+.bshop-kelinci-pink .heart{position:absolute;color:#fb7185;font-size:0.082em;bottom:16%;opacity:0;animation:bs-heart-rise 2.8s ease-out infinite;z-index:4}
+@keyframes bs-heart-rise{0%{opacity:0;transform:translateY(0) scale(.7)}25%{opacity:1}100%{opacity:0;transform:translateY(-0.412em) scale(1.15)}}
+/* ---- 6. PERMEN MANIS (imut) ---- */
+.bshop-permen-manis .glow{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0.118em rgba(255,143,179,.45);animation:bs-candy-pulse 2.8s ease-in-out infinite;z-index:1}
+@keyframes bs-candy-pulse{0%,100%{box-shadow:0 0 0.071em rgba(255,143,179,.3)}50%{box-shadow:0 0 0.153em rgba(255,143,179,.55)}}
+.bshop-permen-manis .ring-candy{position:absolute;inset:0.029em;border-radius:50%;background:repeating-conic-gradient(#ff8fb3 0 16deg,#fff 16deg 32deg,#7dd3fc 32deg 48deg,#fff 48deg 64deg,#fde68a 64deg 80deg,#fff 80deg 96deg,#c4b5fd 96deg 112deg,#fff 112deg 128deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 0.065em),#000 calc(100% - 0.059em));mask:radial-gradient(farthest-side,transparent calc(100% - 0.065em),#000 calc(100% - 0.059em));animation:bs-spin 8s linear infinite;z-index:3}
+.bshop-permen-manis .ring-b{position:absolute;inset:0.112em;border-radius:50%;border:0.006em solid rgba(255,255,255,.5);z-index:3}
+.bshop-permen-manis .dot{position:absolute;width:0.053em;height:0.053em;border-radius:50%;animation:bs-bob 2.4s ease-in-out infinite;z-index:4}
+@keyframes bs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-0.059em)}}
+/* ---- 7. DARAH MENETES (horor) ---- */
+.bshop-darah-menetes .ring-a{position:absolute;inset:0.047em;border-radius:50%;border:0.018em solid #991b1b;box-shadow:0 0 0.106em rgba(220,38,38,.55),inset 0 0 0.082em rgba(220,38,38,.3);animation:bs-blood-pulse 1.6s ease-in-out infinite;z-index:3}
+@keyframes bs-blood-pulse{0%,100%{box-shadow:0 0 0.059em rgba(220,38,38,.35),inset 0 0 0.059em rgba(220,38,38,.2)}50%{box-shadow:0 0 0.141em rgba(220,38,38,.75),inset 0 0 0.106em rgba(220,38,38,.45)}}
+.bshop-darah-menetes .drip{position:absolute;top:-0.024em;width:0.065em;background:linear-gradient(180deg,#7f1d1d,#dc2626 70%,#ef4444);border-radius:0 0 50% 50%/0 0 100% 100%;z-index:4}
+.bshop-darah-menetes .drop{position:absolute;width:0.041em;height:0.053em;background:#dc2626;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;top:0.129em;opacity:0;animation:bs-drip-fall 2.4s ease-in infinite;z-index:4}
+@keyframes bs-drip-fall{0%{opacity:0;transform:translateY(0)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(0.706em)}}
+/* ---- 8. HANTU MELAYANG (horor) ---- */
+.bshop-hantu-melayang .fog{position:absolute;width:0.412em;height:0.153em;border-radius:50%;background:rgba(203,213,225,.28);filter:blur(0.053em);animation:bs-drift 6s ease-in-out infinite alternate;z-index:1}
+@keyframes bs-drift{from{transform:translateX(-0.082em)}to{transform:translateX(0.082em)}}
+.bshop-hantu-melayang .ring-a{position:absolute;inset:0.053em;border-radius:50%;border:0.012em solid rgba(226,232,240,.5);box-shadow:0 0 0.106em rgba(163,230,53,.28);animation:bs-ghost-glow 3.2s ease-in-out infinite;z-index:3}
+@keyframes bs-ghost-glow{0%,100%{box-shadow:0 0 0.071em rgba(163,230,53,.18)}50%{box-shadow:0 0 0.153em rgba(163,230,53,.45)}}
+.bshop-hantu-melayang .ghost{position:absolute;right:-0.012em;top:26%;width:0.212em;height:0.271em;background:rgba(241,245,249,.94);border-radius:50% 50% 0 0/68% 68% 0 0;clip-path:polygon(0 0,100% 0,100% 76%,87% 100%,74% 78%,61% 100%,48% 78%,35% 100%,22% 78%,9% 100%,0 76%);animation:bs-ghost-float 3.4s ease-in-out infinite;z-index:5;filter:drop-shadow(0 0 0.047em rgba(226,232,240,.7))}
+@keyframes bs-ghost-float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-0.071em) rotate(3deg)}}
+.bshop-hantu-melayang .ghost i{position:absolute;top:0.094em;width:0.029em;height:0.041em;background:#0f172a;border-radius:50%}
+.bshop-hantu-melayang .ghost i:nth-child(1){left:0.053em}
+.bshop-hantu-melayang .ghost i:nth-child(2){right:0.053em}
+.bshop-hantu-melayang .orb{position:absolute;width:0.035em;height:0.035em;border-radius:50%;background:#e2e8f0;box-shadow:0 0 0.059em 0.012em rgba(226,232,240,.8);opacity:0;animation:bs-orb-float 4s ease-in-out infinite;z-index:4}
+@keyframes bs-orb-float{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:.9;transform:translateY(-0.094em)}}
+/* ---- 9. TENGKORAK (horor) ---- */
+.bshop-tengkorak .glow{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0.118em rgba(163,230,53,.4);animation:bs-skull-pulse 2.2s ease-in-out infinite;z-index:1}
+@keyframes bs-skull-pulse{0%,100%{box-shadow:0 0 0.071em rgba(163,230,53,.28)}50%{box-shadow:0 0 0.165em rgba(163,230,53,.55)}}
+.bshop-tengkorak .ring-a{position:absolute;inset:0.047em;border-radius:50%;border:0.018em solid #d6d3d1;box-shadow:0 0 0.094em rgba(163,230,53,.4);animation:bs-skull-flicker 4s steps(1) infinite;z-index:3}
+@keyframes bs-skull-flicker{0%,88%,100%{opacity:1}90%{opacity:.35}92%{opacity:1}94%{opacity:.5}96%{opacity:1}}
+.bshop-tengkorak .orbit{position:absolute;inset:0.012em;animation:bs-spin 11s linear infinite;z-index:4}
+.bshop-tengkorak .orbit i{position:absolute;font-style:normal;font-size:0.112em;color:#e7e5e4;text-shadow:0 0 0.047em rgba(163,230,53,.8)}
+.bshop-tengkorak .orbit i:nth-child(1){top:-0.035em;left:50%;margin-left:-0.053em}
+.bshop-tengkorak .orbit i:nth-child(2){bottom:2%;right:8%}
+.bshop-tengkorak .orbit i:nth-child(3){bottom:2%;left:8%}
+.bshop-tengkorak .bone{position:absolute;width:0.153em;height:0.041em;background:#e7e5e4;border-radius:0.024em;z-index:4}

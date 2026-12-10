@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Baloo_2, Nunito, Press_Start_2P } from "next/font/google";
 import "./globals.css";
 import "./game-ui.css";
+import "./borders.css";
 import LoadingScreen from "@/components/LoadingScreen";
 import BottomNav from "@/components/BottomNav";
 import MusicToggle from "@/components/MusicToggle";
