@@ -1,6 +1,6 @@
 // Halaman profil pengguna gaya Discord: banner latar sendiri, foto sendiri,
 // nama tampilan dengan tulisan unik (gaya huruf + hiasan), bio, tanggal join,
-// badge, seksi border eksklusif, dan seksi hadiah (fitur gift menyusul).
+// badge, seksi border eksklusif, dan seksi hadiah (riwayat gift Nobar).
 // Foto disimpan sebagai FILE di bucket `avatars` (bukan data URL) supaya token
 // sesi tidak membengkak (lihat /api/profile/avatar).
 "use client";
@@ -65,6 +65,24 @@ const NAME_DECOR_OPTIONS = [
   { key: "dots", label: "˚₊·" },
 ];
 
+type GiftItem = {
+  id: string;
+  gift_type: string;
+  gift_key: string;
+  gift_label: string;
+  sender_name: string;
+  recipient_name: string;
+  order_code: string | null;
+  status: string;
+  created_at: string;
+};
+
+function formatGiftDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getDate()} ${MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function fileToImageBlob(file: File, maxSide: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -124,6 +142,7 @@ export default function ProfilPage() {
   const [borderMsg, setBorderMsg] = useState("");
   const [claiming, setClaiming] = useState(false);
   const [giftTab, setGiftTab] = useState<"diterima" | "diberikan">("diterima");
+  const [gifts, setGifts] = useState<{ received: GiftItem[]; sent: GiftItem[] } | null>(null);
 
   const shownAvatar = avatarPreview ?? avatar;
   const shownBanner = bannerPreview ?? banner;
@@ -148,6 +167,9 @@ export default function ProfilPage() {
       setReady(true);
       authedFetch("/api/border").then((r) => r.json().catch(() => null)).then((b) => {
         if (b && typeof b.hasBorder === "boolean") setBorder(b);
+      }).catch(() => {});
+      authedFetch("/api/gifts").then((r) => r.json().catch(() => null)).then((g) => {
+        if (g && Array.isArray(g.received) && Array.isArray(g.sent)) setGifts(g);
       }).catch(() => {});
     });
   }, [router]);
@@ -416,17 +438,47 @@ export default function ProfilPage() {
           {borderMsg ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>{borderMsg}</p> : null}
         </div>
 
-        {/* Hadiah — fiturnya menyusul, daftarnya sudah disiapkan di sini */}
+        {/* Hadiah — riwayat gift Nobar (emoji gratis + produk toko) */}
         <div className="card" style={{ marginTop: 16 }}>
           <h2 style={{ marginTop: 0 }}>🎁 Hadiah</h2>
           <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
             <button type="button" className="btn" style={giftTab === "diterima" ? { background: "#DE4A5B", color: "#fff" } : undefined} onClick={() => setGiftTab("diterima")}>Diterima</button>
             <button type="button" className="btn" style={giftTab === "diberikan" ? { background: "#DE4A5B", color: "#fff" } : undefined} onClick={() => setGiftTab("diberikan")}>Diberikan</button>
           </div>
-          {giftTab === "diterima" ? (
-            <p style={{ margin: 0 }}>Belum ada hadiah yang kamu terima. Fitur gift segera hadir — nanti hadiah yang kamu terima muncul di sini.</p>
+          {gifts === null ? (
+            <p style={{ margin: 0 }}>Memuat riwayat hadiah…</p>
+          ) : giftTab === "diterima" ? (
+            gifts.received.length === 0 ? (
+              <p style={{ margin: 0 }}>Belum ada hadiah yang kamu terima. Hadiah yang dikirim ke kamu di Nobar muncul di sini.</p>
+            ) : (
+              <div>
+                {gifts.received.map((g) => (
+                  <div key={g.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "8px 0", borderTop: "1px dashed #e8d5c0" }}>
+                    <span style={{ fontSize: 20 }}>{g.gift_label.split(" ")[0]}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontWeight: 700, fontSize: 14 }}>{g.gift_label}</div>
+                      <div style={{ fontSize: 12, color: "#987f87" }}>dari {g.sender_name} · {formatGiftDate(g.created_at)}</div>
+                    </div>
+                    {g.order_code ? <span style={{ fontSize: 11, color: "#987f87" }}>{g.order_code}</span> : null}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : gifts.sent.length === 0 ? (
+            <p style={{ margin: 0 }}>Kamu belum memberikan hadiah ke siapa pun. Kirim hadiah di Nobar, riwayatnya muncul di sini.</p>
           ) : (
-            <p style={{ margin: 0 }}>Kamu belum memberikan hadiah ke siapa pun. Fitur gift segera hadir — nanti hadiah yang kamu berikan muncul di sini.</p>
+            <div>
+              {gifts.sent.map((g) => (
+                <div key={g.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "8px 0", borderTop: "1px dashed #e8d5c0" }}>
+                  <span style={{ fontSize: 20 }}>{g.gift_label.split(" ")[0]}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>{g.gift_label}</div>
+                    <div style={{ fontSize: 12, color: "#987f87" }}>ke {g.recipient_name} · {formatGiftDate(g.created_at)}</div>
+                  </div>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: g.status === "Terkirim" ? "#2e7d32" : "#b26a00" }}>{g.status}</span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </main>

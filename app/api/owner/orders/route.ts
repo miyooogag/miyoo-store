@@ -72,11 +72,24 @@ export async function PATCH(req: Request) {
       if (order_status === "completed" && payment_status === undefined) updates.payment_status = "paid";
       if (order_status === "rejected" && payment_status === undefined) updates.payment_status = "failed";
     }
-    let query = adminSupabase().from("orders").update(updates).select("id,order_code,payment_status,order_status");
+    let query = adminSupabase().from("orders").update(updates).select("id,order_code,payment_status,order_status,gift_recipient_id,gift_recipient_name,user_id,customer_name");
     if (id) query = query.eq("id", id);
     else query = query.eq("order_code", code!);
     const { data, error } = await query.single();
     if (error || !data) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
+    // Hadiah produk dibayar → umumkan di room Nobar (muncul di chat + bubble).
+    if ((data as { payment_status: string }).payment_status === "paid" && (data as { gift_recipient_id: string | null }).gift_recipient_id) {
+      try {
+        const d = data as { id: string; order_code: string; gift_recipient_id: string; gift_recipient_name: string; user_id: string; customer_name: string };
+        const { data: items } = await adminSupabase().from("order_items").select("product_name").eq("order_id", d.id).limit(1);
+        const productName = (items?.[0] as { product_name?: string } | undefined)?.product_name || "produk";
+        await adminSupabase().from("nobar_messages").insert({
+          user_id: d.user_id,
+          name: d.customer_name,
+          message: `mengirim 🛍️ ${productName} ke ${d.gift_recipient_name} 🎁 (hadiah sudah dibayar!)`,
+        });
+      } catch {}
+    }
     return NextResponse.json({ ok: true, order: data });
   } catch (e) {
     console.error(e);

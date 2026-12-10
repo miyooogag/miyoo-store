@@ -9,12 +9,15 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import { authedFetch } from "@/lib/auth-fetch";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { EMOJI_GIFTS } from "@/lib/gifts";
 
 type Room = { video_id: string | null; is_playing: boolean; position: number; updated_at: string | null };
 type Seat = { user_id: string; name: string; character_idx: number; char_url: string; avatar_url: string | null; is_owner: boolean };
 type Msg = { id: string; user_id: string; name: string; message: string; gif_url: string | null; created_at: string };
 type Me = { loggedIn: boolean; isOwner: boolean; character_idx: number | null; char_url: string | null };
 type Bubble = { message: string; gif_url: string | null };
+type GiftEvent = { id: string; sender_id: string; sender_name: string; recipient_id: string; recipient_name: string; gift_key: string; gift_label: string; emoji: string; created_at: string };
+type Product = { id: string; name: string; price: number; image_url: string | null; slug: string };
 
 // DAFTAR GIF nobar — owner atur di sini nanti (tambah/hapus/ganti bebas).
 // preview = gambar kecil buat picker; url = GIF yang dikirim ke chat.
@@ -60,6 +63,15 @@ export default function NobarPanel() {
   const [apiReady, setApiReady] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
   const [playerError, setPlayerError] = useState("");
+  // Hadiah
+  const [giftRecipient, setGiftRecipient] = useState<Seat | null>(null);
+  const [giftTab, setGiftTab] = useState<"emoji" | "produk">("emoji");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoaded, setProductsLoaded] = useState(false);
+  const [giftMsg, setGiftMsg] = useState("");
+  const [giftOrder, setGiftOrder] = useState<{ code: string; label: string } | null>(null);
+  const [sendingGift, setSendingGift] = useState(false);
+  const [giftFlies, setGiftFlies] = useState<Record<string, { emoji: string; key: string }>>({});
 
   const playerRef = useRef<any>(null);
   const playerDivRef = useRef<HTMLDivElement>(null);
@@ -67,7 +79,9 @@ export default function NobarPanel() {
   const lastAppliedRef = useRef<string | null>(null);
   const seenSeatIds = useRef<Set<string>>(new Set());
   const seenMsgIds = useRef<Set<string>>(new Set());
+  const seenGiftIds = useRef<Set<string>>(new Set());
   const bubbleTimers = useRef<Record<string, number>>({});
+  const giftFlyTimers = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement>(null);
   const roomRef = useRef<Room | null>(null);
   roomRef.current = room;
@@ -106,6 +120,27 @@ export default function NobarPanel() {
       }
       seenMsgIds.current = new Set(msgs.map((m) => m.id));
       setMessages(msgs);
+      // Hadiah emoji baru (60 detik terakhir) → animasi hadiah terbang di kursi penerima.
+      const giftEvents = (body.recent_gifts ?? []) as GiftEvent[];
+      const newGifts = giftEvents.filter((g) => !seenGiftIds.current.has(g.id));
+      if (newGifts.length > 0) {
+        setGiftFlies((prevF) => {
+          const next = { ...prevF };
+          for (const g of newGifts) {
+            next[g.recipient_id] = { emoji: g.emoji, key: g.id };
+            if (giftFlyTimers.current[g.recipient_id]) window.clearTimeout(giftFlyTimers.current[g.recipient_id]);
+            giftFlyTimers.current[g.recipient_id] = window.setTimeout(() => {
+              setGiftFlies((f) => {
+                const n = { ...f };
+                delete n[g.recipient_id];
+                return n;
+              });
+            }, 3000);
+          }
+          return next;
+        });
+      }
+      seenGiftIds.current = new Set(giftEvents.map((g) => g.id));
       setMe(body.me as Me);
       if (body.me?.character_idx && body.me?.char_url) {
         setMyChar({ idx: body.me.character_idx, url: body.me.char_url });
@@ -123,6 +158,7 @@ export default function NobarPanel() {
     return () => {
       window.clearInterval(t);
       Object.values(bubbleTimers.current).forEach((id) => window.clearTimeout(id));
+      Object.values(giftFlyTimers.current).forEach((id) => window.clearTimeout(id));
     };
   }, [loadRoom]);
 
@@ -310,6 +346,75 @@ export default function NobarPanel() {
     }
   }, [loadRoom]);
 
+  const openGiftPicker = useCallback(
+    (seat: Seat) => {
+      setGiftRecipient(seat);
+      setGiftMsg("");
+      setGiftOrder(null);
+      setGiftTab("emoji");
+      if (!productsLoaded) {
+        fetch("/api/products")
+          .then((r) => r.json())
+          .then((b) => {
+            setProducts((b.products ?? []) as Product[]);
+            setProductsLoaded(true);
+          })
+          .catch(() => {});
+      }
+    },
+    [productsLoaded]
+  );
+
+  const handleSendEmojiGift = useCallback(
+    async (giftKey: string) => {
+      if (!giftRecipient || sendingGift) return;
+      setGiftMsg("");
+      setSendingGift(true);
+      try {
+        const res = await authedFetch("/api/gifts/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recipient_id: giftRecipient.user_id, gift_type: "emoji", gift_key: giftKey }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error || "Gagal mengirim hadiah.");
+        setGiftMsg(`Hadiah ${body.gift_label} terkirim ke ${giftRecipient.name}! 🎁`);
+        await loadRoom();
+      } catch (err) {
+        setGiftMsg(err instanceof Error ? err.message : "Gagal mengirim hadiah.");
+      } finally {
+        setSendingGift(false);
+      }
+    },
+    [giftRecipient, sendingGift, loadRoom]
+  );
+
+  const handleSendProductGift = useCallback(
+    async (product: Product) => {
+      if (!giftRecipient || sendingGift) return;
+      setGiftMsg("");
+      setGiftOrder(null);
+      setSendingGift(true);
+      try {
+        const res = await authedFetch("/api/gifts/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recipient_id: giftRecipient.user_id, gift_type: "product", product_id: product.id }),
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(body?.error || "Gagal mengirim hadiah produk.");
+        setGiftOrder({ code: body.order_code, label: body.gift_label });
+        setGiftMsg(`Hadiah ${body.gift_label} dibuat untuk ${giftRecipient.name}. Bayar dulu biar hadiahnya terkirim.`);
+        await loadRoom();
+      } catch (err) {
+        setGiftMsg(err instanceof Error ? err.message : "Gagal mengirim hadiah produk.");
+      } finally {
+        setSendingGift(false);
+      }
+    },
+    [giftRecipient, sendingGift, loadRoom]
+  );
+
   const handleSendGif = useCallback(
     async (gifUrl: string) => {
       if (!gifUrl.trim() || sendingGif) return;
@@ -474,6 +579,9 @@ export default function NobarPanel() {
                         <span className="nobar-spark s3">✦</span>
                       </>
                     ) : null}
+                    {giftFlies[seat.user_id] ? (
+                      <span key={giftFlies[seat.user_id].key} className="nobar-giftfly">{giftFlies[seat.user_id].emoji}</span>
+                    ) : null}
                     {bubbles[seat.user_id] ? (
                       <div className="nobar-bubble">
                         {bubbles[seat.user_id].gif_url ? (
@@ -486,6 +594,11 @@ export default function NobarPanel() {
                     <img className="nobar-char" src={seat.char_url} alt={seat.name} />
                     <div className="nobar-chairback" />
                     <span className="nobar-name">{seat.name}{seat.is_owner ? " ★ OWNER" : ""}</span>
+                    {me?.loggedIn && myId && seat.user_id !== myId ? (
+                      <button type="button" className="nobar-giftbtn" onClick={() => openGiftPicker(seat)} aria-label={`Kirim hadiah ke ${seat.name}`} title={`Kirim hadiah ke ${seat.name}`}>
+                        🎁
+                      </button>
+                    ) : null}
                   </div>
                 ) : (
                   <div key={`empty-${ri}-${si}`} className="nobar-seat empty">
@@ -496,7 +609,61 @@ export default function NobarPanel() {
               )}
             </div>
           ))}
+          <p style={{ color: "#cbb8e8", textAlign: "center", fontSize: 11, margin: "4px 0 0" }}>
+            Ketuk 🎁 di bawah kursi buat kirim hadiah ke penonton itu.
+          </p>
         </div>
+
+        {/* Picker hadiah */}
+        {giftRecipient ? (
+          <div className="card" style={{ padding: 16, marginTop: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 16 }}>🎁 Kirim Hadiah ke {giftRecipient.name}</h3>
+              <button type="button" className="btn secondary" onClick={() => setGiftRecipient(null)}>Tutup</button>
+            </div>
+            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <button type="button" className="btn" style={giftTab === "emoji" ? undefined : { background: "#fff", color: "#3B2320" }} onClick={() => setGiftTab("emoji")}>
+                🎁 Emoji Gratis
+              </button>
+              <button type="button" className="btn" style={giftTab === "produk" ? undefined : { background: "#fff", color: "#3B2320" }} onClick={() => setGiftTab("produk")}>
+                🛍️ Produk Toko
+              </button>
+            </div>
+            {giftTab === "emoji" ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 12 }}>
+                {EMOJI_GIFTS.map((g) => (
+                  <button key={g.key} type="button" onClick={() => void handleSendEmojiGift(g.key)} disabled={sendingGift} className="nobar-gifpick">
+                    <span style={{ fontSize: 26, display: "block" }}>{g.emoji}</span>
+                    <span>{g.label}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div style={{ marginTop: 12 }}>
+                {products.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 14 }}>Belum ada produk di toko.</p>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
+                    {products.map((p) => (
+                      <button key={p.id} type="button" onClick={() => void handleSendProductGift(p)} disabled={sendingGift} className="nobar-gifpick" style={{ textAlign: "left" }}>
+                        {p.image_url ? <img src={p.image_url} alt={p.name} style={{ height: 64, objectFit: "cover" }} /> : null}
+                        <span>{p.name}</span>
+                        <span style={{ color: "#DE4A5B" }}>Rp{Number(p.price).toLocaleString("id-ID")}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <p style={{ fontSize: 12, color: "#987f87", margin: "8px 0 0" }}>Hadiah produk: kamu bayar dulu, hadiahnya masuk ke profil {giftRecipient.name} setelah dibayar.</p>
+              </div>
+            )}
+            {giftMsg ? <p style={{ margin: "12px 0 0", fontSize: 14 }}>{giftMsg}</p> : null}
+            {giftOrder ? (
+              <p style={{ margin: "8px 0 0", fontSize: 14 }}>
+                <Link href={`/orders/${giftOrder.code}`} className="btn">Bayar {giftOrder.label} →</Link>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {/* Chat room */}
         <div className="card" style={{ padding: 16, marginTop: 12 }}>

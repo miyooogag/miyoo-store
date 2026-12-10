@@ -220,3 +220,8 @@ body { padding-bottom: 92px; }
 .nobar-gifpick { border: 2px solid #e8d5c0; background: #fff; border-radius: 10px; padding: 4px; cursor: pointer; overflow: hidden; }
 .nobar-gifpick img { width: 100%; height: 64px; object-fit: cover; border-radius: 6px; display: block; }
 .nobar-gifpick span { display: block; font-size: 10px; font-weight: 700; color: #3B2320; padding: 3px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Nobar Hadiah ---------- */
+.nobar-giftbtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: -2px; z-index: 5; border: 1.5px solid #7c5a00; background: #FFD700; border-radius: 999px; width: 22px; height: 22px; font-size: 11px; line-height: 1; cursor: pointer; padding: 0; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.nobar-giftfly { position: absolute; left: 50%; top: -10px; transform: translateX(-50%); font-size: 26px; z-index: 7; filter: drop-shadow(0 0 6px rgba(255,215,0,.9)); animation: nobar-giftpop 3s ease forwards; }
+@keyframes nobar-giftpop { 0% { opacity: 0; transform: translateX(-50%) scale(.3) translateY(14px); } 20% { opacity: 1; transform: translateX(-50%) scale(1.2) translateY(0); } 35% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1) translateY(-10px); } }

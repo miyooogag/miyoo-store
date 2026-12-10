@@ -1,5 +1,6 @@
 // API Nobar — GET: status room + kursi (penonton aktif) + pesan chat + karakterku.
 // Membersihkan pesan > 3 jam dan penonton yang > 60 detik tanpa heartbeat.
+// recent_gifts: hadiah emoji 60 detik terakhir (untuk animasi hadiah terbang).
 import { NextResponse } from "next/server";
 import { adminSupabase } from "@/lib/supabase";
 import { getAuthUser, getOwnerUser } from "@/lib/auth-server";
@@ -26,6 +27,14 @@ export async function GET(req: Request) {
     .select("id,user_id,name,message,gif_url,created_at")
     .order("created_at", { ascending: false })
     .limit(20);
+  const cutoffGift = new Date(Date.now() - 60 * 1000).toISOString();
+  const { data: gifts } = await supabase
+    .from("gifts")
+    .select("id,sender_id,sender_name,recipient_id,recipient_name,gift_type,gift_key,gift_label,created_at")
+    .eq("gift_type", "emoji")
+    .gte("created_at", cutoffGift)
+    .order("created_at", { ascending: false })
+    .limit(10);
 
   const user = await getAuthUser(req);
   const isOwner = (await getOwnerUser(req)) !== null;
@@ -64,5 +73,16 @@ export async function GET(req: Request) {
       character_idx: isOwner ? 0 : myCharacter,
       char_url: isOwner ? OWNER_CHAR_URL : myCharacter ? charUrl(myCharacter) : null,
     },
+    recent_gifts: (gifts ?? []).map((g) => ({
+      id: g.id,
+      sender_id: g.sender_id,
+      sender_name: g.sender_name,
+      recipient_id: g.recipient_id,
+      recipient_name: g.recipient_name,
+      gift_key: g.gift_key,
+      gift_label: g.gift_label,
+      emoji: (g.gift_label as string).split(" ")[0],
+      created_at: g.created_at,
+    })),
   });
 }
