@@ -12,7 +12,7 @@ export async function GET() {
   await supabase.from("public_chat_messages").delete().lt("created_at", cutoff);
   const { data, error } = await supabase
     .from("public_chat_messages")
-    .select("id,user_id,name,message,is_owner,created_at")
+    .select("id,user_id,name,message,is_owner,avatar_url,created_at")
     .order("created_at", { ascending: false })
     .limit(20);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -29,6 +29,7 @@ export async function GET() {
       name: r.name,
       message: r.message,
       is_owner: r.is_owner,
+      avatar_url: (r.avatar_url as string) || null,
       hasBorder: r.is_owner || bordered.has(r.user_id as string),
       created_at: r.created_at,
     })),
@@ -56,18 +57,23 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (message.length < 1 || message.length > 200) return NextResponse.json({ error: "Pesan 1 sampai 200 karakter." }, { status: 400 });
-  // Nama tampilan dari profil Auth (kalau ada), kalau tidak pakai awalan email.
+  // Nama tampilan + foto profil dari profil Auth (kalau ada), kalau tidak pakai awalan email.
   let name = (user.email ? user.email.split("@")[0] : "Pembeli");
+  let avatarUrl: string | null = null;
   try {
     const { data } = await supabase.auth.admin.getUserById(user.id);
     const dn = (data.user?.user_metadata?.display_name as string) || "";
     if (dn.trim()) name = dn.trim();
+    // Foto lama yang tersimpan sebagai data URL base64 jangan dipakai lagi.
+    const av = (data.user?.user_metadata?.avatar_url as string) || "";
+    if (av && !av.startsWith("data:")) avatarUrl = av;
   } catch {}
   const { error } = await supabase.from("public_chat_messages").insert({
     user_id: user.id,
     name,
     message,
     is_owner: isOwner,
+    avatar_url: avatarUrl,
   });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });

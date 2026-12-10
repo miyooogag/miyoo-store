@@ -24,3 +24,8 @@ create index if not exists public_chat_messages_created_idx
 grant all on public.avatar_borders to service_role;
 grant all on public.public_chat_messages to service_role;
 grant select on public.public_chat_messages to anon, authenticated;
+
+-- Foto profil pengirim disimpan di tiap pesan supaya muncul di bubble chat
+-- (publik + ticker beranda). Dijalankan 2026-12-10.
+alter table public.public_chat_messages
+  add column if not exists avatar_url text;
