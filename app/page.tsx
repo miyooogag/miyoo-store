@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import GameHero from "@/components/GameHero";
 import PremiumTerms from "@/components/PremiumTerms";
 import Catalog from "@/components/Catalog";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import type { Product } from "@/lib/types";
 
@@ -21,6 +22,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
           <GameHero />
         </div>
         <PremiumTerms />
+        <section className="container" style={{ padding: "12px 0 4px" }}>
+          <Link href="/giveaway" style={{ display: "block", background: "linear-gradient(135deg, #DE4A5B, #F39C3D)", color: "#fff", textDecoration: "none", borderRadius: 18, padding: "16px 20px", boxShadow: "0 4px 0 rgba(59,35,32,.15)" }}>
+            <strong style={{ fontSize: 18 }}>🎁 GIVEAWAY — Canva Invite 1 Bulan (2 pemenang) &amp; Alight Motion Pro 1 Tahun (1 pemenang)!</strong>
+            <span style={{ display: "block", fontSize: 14, marginTop: 4, opacity: 0.95 }}>Ikut undian slot machine-nya sekarang, wajib login dulu ya →</span>
+          </Link>
+        </section>
         <section className="container" id="products" style={{ padding: "32px 0 40px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 8 }}>
             <div>
