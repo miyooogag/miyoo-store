@@ -76,6 +76,7 @@ function HeaderInner() {
           <Link href="/pesanan">Pesanan</Link>
           <Link href="/chat">Chat</Link>
           <Link href="/chat-publik">Chat Publik</Link>
+          <Link href="/nobar">Nobar</Link>
           {profile ? (
             <Link href="/profil" style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <BorderAvatar src={profile.avatar} name={profile.name} size={28} hasBorder={hasBorder} />

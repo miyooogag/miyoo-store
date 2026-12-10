@@ -39,6 +39,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ q
           </Link>
         </section>
         <PublicChatTicker />
+        <section className="container" style={{ padding: "8px 0 4px" }}>
+          <Link href="/nobar" style={{ display: "block", background: "linear-gradient(135deg, #241533, #6b21a8 55%, #DE4A5B)", color: "#fff", textDecoration: "none", borderRadius: 18, padding: "16px 20px", boxShadow: "0 4px 0 rgba(59,35,32,.15)" }}>
+            <strong style={{ fontSize: 18 }}>🎬 Nobar Bareng — nonton YouTube bareng di kursi bioskop!</strong>
+            <span style={{ display: "block", fontSize: 14, marginTop: 4, opacity: 0.95 }}>Karakter pixel gacha-mu duduk di kursi (kursi owner emas ✨), chat-nya muncul jadi bubble di atas karakter →</span>
+          </Link>
+        </section>
         <section className="container" id="products" style={{ padding: "32px 0 40px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 8 }}>
             <div>

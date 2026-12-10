@@ -169,3 +169,54 @@ body { padding-bottom: 92px; }
 /* ---------- Footer ---------- */
 .site-footer { background:#3B2320; color:#F2D7DD; padding:28px 0 20px; text-align:center; font-size:13px; border-top:3px solid #DE4A5B; margin-top:48px; }
 .site-footer strong { color:#fff; }
+
+/* ---------- Nobar Bareng ---------- */
+.nobar-screen { background: #12081f; border: 3px solid #3B2320; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 #3B2320; }
+.nobar-player-wrap { position: relative; aspect-ratio: 16/9; background: linear-gradient(135deg, #2b0f3d, #12081f 60%, #3d0f2b); }
+.nobar-player { width: 100%; height: 100%; position: absolute; inset: 0; }
+.nobar-player iframe { width: 100%; height: 100%; }
+.nobar-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; padding: 12px; }
+.nobar-controls { display: flex; gap: 8px; padding: 10px; flex-wrap: wrap; align-items: center; background: #1e0f2e; }
+.nobar-cinema { margin-top: 12px; background: linear-gradient(#241533, #160a24); border: 3px solid #3B2320; border-radius: 14px; padding: 14px 8px 12px; box-shadow: 0 4px 0 #3B2320; overflow: hidden; }
+.nobar-seatrow { display: flex; justify-content: center; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.nobar-seat { width: 56px; text-align: center; position: relative; }
+.nobar-char { width: 44px; height: auto; image-rendering: pixelated; display: block; margin: 0 auto; position: relative; z-index: 2; animation: nobar-idle 2.4s ease-in-out infinite; }
+/* Sandaran kursi DI DEPAN karakter: menutupi kaki, jadi karakternya kelihatan DUDUK */
+.nobar-chairback { position: absolute; left: 50%; transform: translateX(-50%); bottom: 16px; width: 52px; height: 30px; background: linear-gradient(#a03a48, #6e2230); border: 2px solid #3B2320; border-radius: 10px 10px 3px 3px; z-index: 3; box-shadow: inset 0 3px 0 rgba(255,255,255,.25); }
+.nobar-seat.empty .nobar-chairback { opacity: .35; filter: grayscale(1); }
+.nobar-name { font-size: 9px; color: #fff; background: rgba(0,0,0,.4); border-radius: 999px; padding: 1px 5px; display: inline-block; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; z-index: 4; }
+.nobar-bubble { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); background: #fff; color: #3B2320; font-size: 11px; font-weight: 700; padding: 5px 9px; border-radius: 12px; white-space: nowrap; z-index: 6; box-shadow: 0 2px 8px rgba(0,0,0,.4); animation: nobar-pop 5s ease forwards; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.nobar-bubble:after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff; border-bottom: 0; }
+/* Kursi OWNER: emas + bersinar + percikan */
+.nobar-seat.owner .nobar-chairback { background: linear-gradient(135deg, #fff3b0, #FFD700 40%, #f59e0b 70%, #b8860b); border-color: #7c5a00; box-shadow: 0 0 14px rgba(255,215,0,.9), 0 0 30px rgba(255,180,0,.5), inset 0 3px 0 rgba(255,255,255,.7); animation: nobar-goldglow 1.8s ease-in-out infinite; }
+.nobar-seat.owner .nobar-name { background: linear-gradient(135deg, #FFD700, #f59e0b); color: #3B2320; font-weight: 800; }
+.nobar-spark { position: absolute; color: #FFD700; font-size: 12px; z-index: 6; text-shadow: 0 0 6px #FFD700; animation: nobar-sparkfloat 2s ease-in-out infinite; }
+.nobar-spark.s1 { left: 2px; top: 6px; }
+.nobar-spark.s2 { right: 0; top: 18px; animation-delay: .6s; font-size: 10px; }
+.nobar-spark.s3 { left: 8px; top: 30px; animation-delay: 1.2s; font-size: 9px; }
+/* Jalan masuk: geser dari kiri sambil naik-turun kayak melangkah */
+.nobar-seat.walkin .nobar-char { animation: nobar-walkin 2.2s ease forwards, nobar-idle 2.4s ease-in-out 2.2s infinite; }
+.nobar-chatlog { max-height: 220px; overflow-y: auto; background: #FDF3E1; border: 1.5px solid #e8d5c0; border-radius: 10px; padding: 10px 12px; }
+@keyframes nobar-idle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes nobar-walkin { 0% { transform: translateX(-130px); } 25% { transform: translateX(-95px) translateY(-4px); } 50% { transform: translateX(-60px); } 75% { transform: translateX(-30px) translateY(-4px); } 100% { transform: translateX(0); } }
+@keyframes nobar-goldglow { 0%,100% { box-shadow: 0 0 10px rgba(255,215,0,.7), 0 0 22px rgba(255,180,0,.4), inset 0 3px 0 rgba(255,255,255,.7); } 50% { box-shadow: 0 0 20px rgba(255,215,0,1), 0 0 40px rgba(255,180,0,.7), inset 0 3px 0 rgba(255,255,255,.7); } }
+@keyframes nobar-sparkfloat { 0%,100% { transform: translateY(0) scale(1); opacity: .9; } 50% { transform: translateY(-6px) scale(1.25); opacity: 1; } }
+@keyframes nobar-pop { 0% { opacity: 0; transform: translateX(-50%) scale(.7); } 10% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-4px); } }
+@media (max-width: 760px) {
+  .nobar-seat { width: 44px; }
+  .nobar-char { width: 36px; }
+  .nobar-chairback { width: 42px; height: 24px; bottom: 14px; }
+  .nobar-name { max-width: 44px; font-size: 8px; }
+  .nobar-bubble { bottom: 70px; max-width: 140px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nobar-char, .nobar-seat.walkin .nobar-char, .nobar-seat.owner .nobar-chairback, .nobar-spark { animation: none !important; }
+}
+
+/* ---------- Nobar GIF ---------- */
+.nobar-gif { display: block; max-width: 180px; width: 100%; border-radius: 10px; margin-top: 4px; }
+.nobar-bubble img { width: 90px; border-radius: 8px; display: block; }
+.nobar-gifpicker { margin-top: 10px; background: #FDF3E1; border: 1.5px solid #e8d5c0; border-radius: 10px; padding: 10px; }
+.nobar-gifpick { border: 2px solid #e8d5c0; background: #fff; border-radius: 10px; padding: 4px; cursor: pointer; overflow: hidden; }
+.nobar-gifpick img { width: 100%; height: 64px; object-fit: cover; border-radius: 6px; display: block; }
+.nobar-gifpick span { display: block; font-size: 10px; font-weight: 700; color: #3B2320; padding: 3px 0 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
