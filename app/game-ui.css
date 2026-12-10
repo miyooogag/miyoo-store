@@ -60,6 +60,20 @@ body { padding-bottom: 92px; }
 .mascot-pria-mute { position:absolute; top:0; right:0; background:rgba(253,243,225,.9); border:2px solid #DE4A5B; border-radius:999px; width:34px; height:34px; font-size:16px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:6; }
 @media (max-width: 760px) { .mascot-pria-img { width:200px; } .mascot-pria-bubble { max-width:86vw; } }
 @media (prefers-reduced-motion: reduce) { .mascot-pria-img, .mascot-pria-bubble, .mascot-pria-caret, .pixel-hero-h1-rotating { animation:none; } }
+
+/* ---------- Border avatar eksklusif (api berkedip + bara naik) ---------- */
+.border-ava-fire { position:absolute; left:-8%; top:18%; width:62%; height:62%; border-radius:50%; background:radial-gradient(circle,rgba(255,110,20,.55),rgba(255,30,10,.22) 45%,transparent 70%); filter:blur(5px); animation:border-ava-flicker 1.1s ease-in-out infinite; pointer-events:none; }
+@keyframes border-ava-flicker { 0%,100% { opacity:.5; transform:scale(1); } 30% { opacity:.95; transform:scale(1.1); } 60% { opacity:.65; transform:scale(.95); } }
+.border-ava-ember { position:absolute; width:4px; height:4px; border-radius:50%; background:#ffb347; box-shadow:0 0 8px 2px rgba(255,140,40,.8); bottom:18%; opacity:0; animation:border-ava-rise 2.4s ease-out infinite; pointer-events:none; }
+.border-ava-ember.e2 { animation-delay:.7s; }
+.border-ava-ember.e3 { width:3px; height:3px; animation-delay:1.3s; }
+@keyframes border-ava-rise { 0% { opacity:0; transform:translateY(0); } 20% { opacity:1; } 100% { opacity:0; transform:translateY(-52px); } }
+
+/* ---------- Chat publik eksklusif (banner ungu, jejak ungu) ---------- */
+.public-chat-msg { position:relative; border-radius:12px; overflow:hidden; background-color:#241640; background-image:url("/chat-banner-eksklusif.jpg"); background-size:cover; background-position:center; animation:public-chat-in .5s ease, public-chat-glow 2.6s ease forwards; }
+@keyframes public-chat-in { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
+@keyframes public-chat-glow { 0% { box-shadow:0 0 26px 6px rgba(168,85,247,.75); } 100% { box-shadow:0 0 0 0 rgba(168,85,247,0); } }
+.public-chat-ghost { font-size:12px; color:#c084fc; transition:opacity 1.2s ease; min-height:16px; }
 .pixel-banner { position:relative; background:rgba(59,35,32,.82); color:#FDF3E1; padding:14px 20px; display:flex; align-items:center; gap:16px; }
 .pixel-banner-slide { flex:1; display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; animation:banner-in .4s ease; }
 @keyframes banner-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }

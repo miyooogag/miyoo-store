@@ -6,8 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import NotificationBell from "@/components/NotificationBell";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import BorderAvatar from "@/components/BorderAvatar";
 import { cartCount, CART_EVENT } from "@/lib/cart";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { authedFetch } from "@/lib/auth-fetch";
 import { useEffect } from "react";
 
 type HeaderProfile = { name: string; avatar: string | null };
@@ -18,6 +20,7 @@ function HeaderInner() {
   const [q, setQ] = useState(searchParams.get("q") ?? "");
   const [count, setCount] = useState(0);
   const [profile, setProfile] = useState<HeaderProfile | null>(null);
+  const [hasBorder, setHasBorder] = useState(false);
   useEffect(() => {
     const refresh = () => setCount(cartCount());
     refresh();
@@ -28,11 +31,14 @@ function HeaderInner() {
     async function loadProfile() {
       const { data } = await supabaseBrowser.auth.getUser();
       const user = data.user;
-      if (!user) { setProfile(null); return; }
+      if (!user) { setProfile(null); setHasBorder(false); return; }
       setProfile({
         name: (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "Pembeli",
         avatar: (user.user_metadata?.avatar_url as string) || null,
       });
+      authedFetch("/api/border").then((r) => r.json().catch(() => null)).then((b) => {
+        if (b && typeof b.hasBorder === "boolean") setHasBorder(b.hasBorder);
+      }).catch(() => {});
     }
     void loadProfile();
     const { data: listener } = supabaseBrowser.auth.onAuthStateChange(() => { void loadProfile(); });
@@ -67,13 +73,10 @@ function HeaderInner() {
           <Link href="/cart">Keranjang{count > 0 ? <span className="nav-badge">{count}</span> : null}</Link>
           <Link href="/pesanan">Pesanan</Link>
           <Link href="/chat">Chat</Link>
+          <Link href="/chat-publik">Chat Publik</Link>
           {profile ? (
             <Link href="/profil" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              {profile.avatar ? (
-                <img src={profile.avatar} alt="" style={{ width: 28, height: 28, borderRadius: 9999, objectFit: "cover", border: "2px solid #f7afcb" }} />
-              ) : (
-                <span aria-hidden style={{ width: 28, height: 28, borderRadius: 9999, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, color: "#fff", background: "#e77aa8", fontSize: 14 }}>{profile.name.slice(0, 1).toUpperCase()}</span>
-              )}
+              <BorderAvatar src={profile.avatar} name={profile.name} size={28} hasBorder={hasBorder} />
               <span style={{ maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profile.name}</span>
             </Link>
           ) : (

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
+import BorderAvatar from "@/components/BorderAvatar";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { authedFetch } from "@/lib/auth-fetch";
 // Profil pembeli: atur nama tampilan dan foto profil sendiri.
@@ -45,6 +46,9 @@ export default function ProfilPage() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [saving, setSaving] = useState(false);
+  const [border, setBorder] = useState<{ hasBorder: boolean; purchases: number; required: number; canClaim: boolean; isOwner: boolean } | null>(null);
+  const [borderMsg, setBorderMsg] = useState("");
+  const [claiming, setClaiming] = useState(false);
   const shownAvatar = avatarPreview ?? avatar;
   useEffect(() => {
     supabaseBrowser.auth.getUser().then(({ data }) => {
@@ -57,8 +61,28 @@ export default function ProfilPage() {
       // (membuat token sesi membengkak); anggap belum ada foto.
       setAvatar(stored && stored.startsWith("data:") ? null : stored);
       setReady(true);
+      authedFetch("/api/border").then((r) => r.json().catch(() => null)).then((b) => {
+        if (b && typeof b.hasBorder === "boolean") setBorder(b);
+      }).catch(() => {});
     });
   }, [router]);
+  async function claimBorder() {
+    setBorderMsg("");
+    setClaiming(true);
+    try {
+      const res = await authedFetch("/api/border", { method: "POST" });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error || "Gagal klaim border.");
+      setBorderMsg(body?.message ?? "Border berhasil diklaim!");
+      const r = await authedFetch("/api/border");
+      const b = await r.json().catch(() => null);
+      if (b && typeof b.hasBorder === "boolean") setBorder(b);
+    } catch (err) {
+      setBorderMsg(err instanceof Error ? err.message : "Gagal klaim border.");
+    } finally {
+      setClaiming(false);
+    }
+  }
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setError(""); setInfo(""); setSaving(true);
@@ -106,11 +130,7 @@ export default function ProfilPage() {
           {error ? <p role="alert" style={{ background: "#ffe3e3", color: "#a33", padding: "0.6rem", borderRadius: 10 }}>{error}</p> : null}
           {info ? <p role="status" style={{ background: "#e2f7e7", color: "#2a6b3a", padding: "0.6rem", borderRadius: 10 }}>{info}</p> : null}
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1rem" }}>
-            {shownAvatar ? (
-              <img src={shownAvatar} alt="Foto profil" style={{ width: 84, height: 84, borderRadius: 9999, objectFit: "cover", border: "3px solid #f7afcb" }} />
-            ) : (
-              <span style={{ width: 84, height: 84, borderRadius: 9999, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "2rem", fontWeight: 900, color: "#fff", background: "#e77aa8" }} aria-hidden>{name.slice(0, 1).toUpperCase() || "?"}</span>
-            )}
+            <BorderAvatar src={shownAvatar} name={name || "Pembeli"} size={84} hasBorder={!!border?.hasBorder} embers={!!border?.hasBorder} />
             <div>
               <label style={{ display: "block", fontWeight: 700 }}>Foto profil
                 <input className="input" type="file" accept="image/*" onChange={async (e) => {
@@ -141,6 +161,39 @@ export default function ProfilPage() {
             <Link href="/" className="btn">Beranda</Link>
             <button type="button" className="btn" onClick={logout}>Keluar</button>
           </div>
+        </div>
+
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2 style={{ marginTop: 0 }}>Border Avatar Eksklusif</h2>
+          {border ? (
+            border.hasBorder ? (
+              <div>
+                <p style={{ margin: "0 0 10px" }}>Kamu sudah punya border eksklusif! Avatar kamu sekarang berapi-api, dan kamu bisa chat di <Link href="/chat-publik" style={{ color: "#DE4A5B", fontWeight: 700 }}>Chat Publik Eksklusif</Link>.</p>
+                <div style={{ display: "flex", justifyContent: "center", padding: "8px 0" }}>
+                  <BorderAvatar src={shownAvatar} name={name || "Pembeli"} size={140} hasBorder embers />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p style={{ margin: "0 0 10px" }}>
+                  Belanja {border.required}x untuk klaim border avatar eksklusif yang beranimasi api. Kamu sudah {border.purchases}/{border.required} pembelian.
+                </p>
+                <div style={{ background: "#FDF3E1", borderRadius: 999, height: 12, overflow: "hidden", marginBottom: 12 }}>
+                  <div style={{ width: `${Math.min(100, (border.purchases / border.required) * 100)}%`, height: "100%", background: "#DE4A5B" }} />
+                </div>
+                {border.canClaim ? (
+                  <button className="btn" type="button" onClick={claimBorder} disabled={claiming}>
+                    {claiming ? "Mengklaim…" : "Klaim Border Eksklusif"}
+                  </button>
+                ) : (
+                  <p style={{ margin: 0, fontSize: 14, color: "#987f87" }}>Belanja {border.required - border.purchases}x lagi untuk membuka klaim.</p>
+                )}
+              </div>
+            )
+          ) : (
+            <p>Memuat status border…</p>
+          )}
+          {borderMsg ? <p style={{ margin: "10px 0 0", fontSize: 14 }}>{borderMsg}</p> : null}
         </div>
       </main>
     </>
